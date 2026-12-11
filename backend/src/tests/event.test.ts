@@ -1,0 +1,79 @@
+
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { Role } from "@prisma/client";
+import app from "../app";
+import { prisma } from "../config/database";
+
+// Remove existing events before each test to keep tests independent.
+beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
+});
+
+// Disconnect the database after all tests finish.
+afterAll(async () => {
+    await prisma.$disconnect();
+});
+
+// Generate a valid ADMIN token for protected API requests.
+const generateAdminToken = () => {
+    return jwt.sign(
+        {
+            userId: "test-admin-id",
+            role: Role.ADMIN
+        },
+        process.env.JWT_SECRET!,
+        {
+            expiresIn: "1h"
+        }
+    );
+};
+
+
+
+
+describe("Event Creation", () => {
+    it("should allow an ADMIN to create an event successfully", async () => {
+        const token = generateAdminToken();
+
+        const eventData = {
+            eventCode: "EVT001",
+            name: "Tech Conference 2027",
+            venue: "Convention Centre",
+            category: "Technology",
+            dateTime: "2027-05-20T10:00:00.000Z",
+            ticketPrice: 499.99,
+            totalSeats: 500
+        };
+
+        const response = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(response.status).toBe(201);
+
+        expect(response.body.success).toBe(true);
+
+        expect(response.body.data).toMatchObject({
+            eventCode: "EVT001",
+            name: "Tech Conference 2027",
+            venue: "Convention Centre",
+            category: "Technology",
+            totalSeats: 500,
+            availableSeats: 500
+        });
+
+        expect(Number(response.body.data.ticketPrice)).toBe(499.99);
+
+        // Confirm that the event was actually saved in PostgreSQL.
+        const savedEvent = await prisma.event.findUnique({
+            where: {
+                eventCode: "EVT001"
+            }
+        });
+
+        expect(savedEvent).not.toBeNull();
+    });
+});
