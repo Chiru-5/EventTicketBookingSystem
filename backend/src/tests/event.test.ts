@@ -878,4 +878,103 @@ describe("Get Events", () => {
         expect(response.body.data).toEqual([]);
     });
 
+
+
+    it("should filter events by category", async () => {
+        // Create an event belonging to the Technology category.
+        await prisma.event.create({
+            data: {
+                eventCode: "TECH-001",
+                name: "Java Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-06-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Create another event belonging to the Music category.
+        await prisma.event.create({
+            data: {
+                eventCode: "MUSIC-001",
+                name: "Rock Concert",
+                venue: "Mumbai",
+                category: "Music",
+                dateTime: new Date("2027-07-15T10:00:00.000Z"),
+                ticketPrice: 800,
+                totalSeats: 200,
+                availableSeats: 200
+            }
+        });
+
+        // Request only Technology events.
+        const response = await request(app)
+            .get("/api/events?category=Technology")
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        // The API should return only the Technology event.
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(1);
+        expect(response.body.data[0].name).toBe("Java Conference");
+        expect(response.body.data[0].category).toBe("Technology");
+    });
+
+
+
+    it("should combine name search and category filters", async () => {
+        // Matching both the name and category.
+        await prisma.event.create({
+            data: {
+                eventCode: "TECH-002",
+                name: "Java Developer Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Matches the name, but not the category.
+        await prisma.event.create({
+            data: {
+                eventCode: "MUSIC-002",
+                name: "Java Music Festival",
+                venue: "Mumbai",
+                category: "Music",
+                dateTime: new Date("2027-09-15T10:00:00.000Z"),
+                ticketPrice: 800,
+                totalSeats: 200,
+                availableSeats: 200
+            }
+        });
+
+        // Matches the category, but not the name.
+        await prisma.event.create({
+            data: {
+                eventCode: "TECH-003",
+                name: "Cloud Computing Summit",
+                venue: "Bangalore",
+                category: "Technology",
+                dateTime: new Date("2027-10-15T10:00:00.000Z"),
+                ticketPrice: 600,
+                totalSeats: 150,
+                availableSeats: 150
+            }
+        });
+
+        const response = await request(app)
+            .get("/api/events?search=Java&category=Technology")
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(1);
+        expect(response.body.data[0].name).toBe("Java Developer Conference");
+        expect(response.body.data[0].category).toBe("Technology");
+    });
+
+
 });
