@@ -261,4 +261,24 @@ describe("User Login", () => {
         // The password hash must never be returned.
         expect(response.body.data.user.passwordHash).toBeUndefined();
     });
+
+
+
+    it("should reject login when the email does not exist", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "unknown@example.com",
+                password: "SecurePass123"
+            });
+
+        // Verify that login is rejected.
+        expect(response.status).toBe(401);
+
+        expect(response.body).toEqual({
+            success: false,
+            message: "Invalid email or password"
+        });
+    });
+
 });
