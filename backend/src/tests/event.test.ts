@@ -164,4 +164,40 @@ describe("Event Creation", () => {
         expect(savedEvent).toBeNull();
     });
 
+
+    it("should reject event creation with a past date", async () => {
+        const token = generateAdminToken();
+
+        const eventData = {
+            eventCode: "EVT004",
+            name: "Past Technology Conference",
+            venue: "Old Convention Centre",
+            category: "Technology",
+            dateTime: "2020-01-01T10:00:00.000Z",
+            ticketPrice: 199.99,
+            totalSeats: 200
+        };
+
+        const response = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(response.status).toBe(400);
+
+        expect(response.body).toEqual({
+            success: false,
+            message: "Validation failed"
+        });
+
+        // Confirm that the invalid event was not saved.
+        const savedEvent = await prisma.event.findUnique({
+            where: {
+                eventCode: "EVT004"
+            }
+        });
+
+        expect(savedEvent).toBeNull();
+    });
+
 });
