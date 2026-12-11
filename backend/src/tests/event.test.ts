@@ -32,6 +32,22 @@ const generateAdminToken = () => {
 
 
 
+// Generate a valid USER token for protected API requests.
+const generateUserToken = () => {
+    return jwt.sign(
+        {
+            userId: "test-user-id",
+            role: Role.USER
+        },
+        process.env.JWT_SECRET!,
+        {
+            expiresIn: "1h"
+        }
+    );
+};
+
+
+
 
 describe("Event Creation", () => {
     it("should allow an ADMIN to create an event successfully", async () => {
@@ -76,4 +92,42 @@ describe("Event Creation", () => {
 
         expect(savedEvent).not.toBeNull();
     });
+
+
+
+    it("should reject event creation by a USER", async () => {
+        const token = generateUserToken();
+
+        const eventData = {
+            eventCode: "EVT002",
+            name: "Music Festival 2027",
+            venue: "City Stadium",
+            category: "Music",
+            dateTime: "2027-06-20T10:00:00.000Z",
+            ticketPrice: 299.99,
+            totalSeats: 300
+        };
+
+        const response = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(response.status).toBe(403);
+
+        expect(response.body).toEqual({
+            success: false,
+            message: "Access forbidden"
+        });
+
+        // Verify that the event was not created.
+        const savedEvent = await prisma.event.findUnique({
+            where: {
+                eventCode: "EVT002"
+            }
+        });
+
+        expect(savedEvent).toBeNull();
+    });
+
 });
