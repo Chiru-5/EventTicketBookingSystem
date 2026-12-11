@@ -328,4 +328,18 @@ describe("User Login", () => {
 
 
 
+    it("should reject login when the email format is invalid", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "chandan-example.com",
+                password: "SecurePass123"
+            });
+
+        // Invalid email format should fail validation.
+        expect(response.status).toBe(400);
+    });
+
+
+
 });
