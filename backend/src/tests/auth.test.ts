@@ -1,5 +1,6 @@
 
 import request from "supertest";
+import bcrypt from "bcryptjs";
 import app from "../app";
 import { prisma } from "../config/database";
 
@@ -53,6 +54,7 @@ describe("POST /api/auth/register", () => {
         // The password hash must never be exposed in the response.
         expect(response.body.data.passwordHash).toBeUndefined();
 
+        // Verify that the user was actually saved in PostgreSQL.
         const savedUser = await prisma.user.findUnique({
             where: {
                 email: "chandan@example.com"
@@ -62,11 +64,19 @@ describe("POST /api/auth/register", () => {
         expect(savedUser).not.toBeNull();
 
         // Verify that whitespace was removed before saving.
-        expect(savedUser?.name).toBe("Chandan");
+        expect(savedUser!.name).toBe("Chandan");
 
-        expect(savedUser).not.toBeNull();
+        // Verify that the original password is not stored directly.
+        expect(savedUser!.passwordHash).not.toBe("SecurePass123");
+
+        // Verify that the stored hash matches the original password.
+        const isPasswordValid = await bcrypt.compare(
+            "SecurePass123",
+            savedUser!.passwordHash
+        );
+
+        expect(isPasswordValid).toBe(true);
     });
-
 
 
     it("should reject registration when email already exists", async () => {
@@ -109,7 +119,6 @@ describe("POST /api/auth/register", () => {
     });
 
 
-
     it("should reject registration with an empty name", async () => {
         const userData = {
             name: "",
@@ -125,7 +134,6 @@ describe("POST /api/auth/register", () => {
         expect(response.body.success).toBe(false);
         expect(response.body.message).toBe("Validation failed");
     });
-
 
 
     it("should reject registration when name has fewer than 2 characters", async () => {
@@ -145,7 +153,6 @@ describe("POST /api/auth/register", () => {
     });
 
 
-
     it("should reject registration when password has fewer than 8 characters", async () => {
         const userData = {
             name: "Chandan",
@@ -161,7 +168,6 @@ describe("POST /api/auth/register", () => {
         expect(response.body.success).toBe(false);
         expect(response.body.message).toBe("Validation failed");
     });
-
 
 
     it("should reject registration when name is missing", async () => {
@@ -210,4 +216,5 @@ describe("POST /api/auth/register", () => {
         expect(response.body.success).toBe(false);
         expect(response.body.message).toBe("Validation failed");
     });
+
 });
