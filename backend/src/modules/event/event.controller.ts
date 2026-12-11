@@ -26,7 +26,9 @@ export const createEvent: RequestHandler = async (req, res, next) => {
 export const getEvents: RequestHandler = async (req, res, next) => {
     try {
         // Retrieve events through the service layer.
-        const events = await eventService.getEvents();
+        const search = req.query.search as string | undefined;
+
+        const events = await eventService.getEvents(search);
 
         // Return the retrieved events.
         return res.status(200).json({

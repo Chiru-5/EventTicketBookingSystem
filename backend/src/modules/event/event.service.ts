@@ -33,6 +33,6 @@ export const createEvent = async (data: CreateEventData) => {
 };
 
 // Retrieve all events.
-export const getEvents = async () => {
-    return eventRepository.findAllEvents();
+export const getEvents = async (search?: string) => {
+    return eventRepository.findAllEvents(search);
 };
