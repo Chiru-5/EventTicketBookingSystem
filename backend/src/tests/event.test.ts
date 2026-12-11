@@ -673,4 +673,43 @@ describe("Get Events", () => {
         });
     });
 
+
+
+    it("should return events stored in the database", async () => {
+        const token = generateUserToken();
+
+        // Insert an event directly into the test database.
+        await prisma.event.create({
+            data: {
+                eventCode: "EVT017",
+                name: "Java Developer Conference",
+                venue: "LPU Convention Centre",
+                category: "Technology",
+                dateTime: new Date("2027-12-20T10:00:00.000Z"),
+                ticketPrice: 499.99,
+                totalSeats: 200,
+                availableSeats: 200
+            }
+        });
+
+        // Request all events.
+        const response = await request(app)
+            .get("/api/events")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+
+        // Verify that the inserted event is returned.
+        expect(response.body.data).toHaveLength(1);
+
+        expect(response.body.data[0]).toMatchObject({
+            eventCode: "EVT017",
+            name: "Java Developer Conference",
+            venue: "LPU Convention Centre",
+            category: "Technology",
+            totalSeats: 200,
+            availableSeats: 200
+        });
+    });
+
 });
