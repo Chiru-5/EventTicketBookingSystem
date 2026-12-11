@@ -656,4 +656,21 @@ describe("Get Events", () => {
         });
     });
 
+
+    it("should allow an ADMIN to retrieve all events", async () => {
+        const token = generateAdminToken();
+
+        const response = await request(app)
+            .get("/api/events")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+
+        expect(response.body).toEqual({
+            success: true,
+            message: "Events retrieved successfully",
+            data: expect.any(Array)
+        });
+    });
+
 });
