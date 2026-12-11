@@ -281,4 +281,37 @@ describe("User Login", () => {
         });
     });
 
+
+
+    it("should reject login when the password is incorrect", async () => {
+        // Create a user with a known password hash.
+        const passwordHash = await bcrypt.hash("SecurePass123", 12);
+
+        await prisma.user.create({
+            data: {
+                name: "Chandan",
+                email: "wrongpassword@example.com",
+                passwordHash
+            }
+        });
+
+        // Attempt login using an incorrect password.
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "wrongpassword@example.com",
+                password: "WrongPass123"
+            });
+
+        // Verify that login is rejected.
+        expect(response.status).toBe(401);
+
+        // Verify that the error message does not reveal which credential was wrong.
+        expect(response.body).toEqual({
+            success: false,
+            message: "Invalid email or password"
+        });
+    });
+
+
 });
