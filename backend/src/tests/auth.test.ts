@@ -105,4 +105,21 @@ describe("POST /api/auth/register", () => {
     });
 
 
+
+    it("should reject registration with an empty name", async () => {
+        const userData = {
+            name: "",
+            email: "chandan@example.com",
+            password: "SecurePass123"
+        };
+
+        const response = await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Validation failed");
+    });
+
 });

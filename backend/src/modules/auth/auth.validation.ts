@@ -1,7 +1,7 @@
 
 import { z } from "zod";
 
-// Define the validation rules for registration.
 export const registerSchema = z.object({
+    name: z.string().trim().min(1),
     email: z.string().email()
 });
