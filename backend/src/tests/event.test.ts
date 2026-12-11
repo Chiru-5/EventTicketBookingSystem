@@ -638,6 +638,7 @@ describe("Event Creation", () => {
 });
 
 
+
 describe("Get Events", () => {
 
     it("should allow an authenticated user to retrieve all events", async () => {
@@ -674,11 +675,9 @@ describe("Get Events", () => {
     });
 
 
-
     it("should return events stored in the database", async () => {
         const token = generateUserToken();
 
-        // Insert an event directly into the test database.
         await prisma.event.create({
             data: {
                 eventCode: "EVT017",
@@ -692,14 +691,11 @@ describe("Get Events", () => {
             }
         });
 
-        // Request all events.
         const response = await request(app)
             .get("/api/events")
             .set("Authorization", `Bearer ${token}`);
 
         expect(response.status).toBe(200);
-
-        // Verify that the inserted event is returned.
         expect(response.body.data).toHaveLength(1);
 
         expect(response.body.data[0]).toMatchObject({
@@ -711,7 +707,6 @@ describe("Get Events", () => {
             availableSeats: 200
         });
     });
-
 
 
     it("should return events ordered by date from earliest to latest", async () => {
@@ -760,14 +755,15 @@ describe("Get Events", () => {
         expect(response.status).toBe(200);
 
         expect(
-            response.body.data.map((event: { eventCode: string }) => event.eventCode)
+            response.body.data.map(
+                (event: { eventCode: string }) => event.eventCode
+            )
         ).toEqual([
             "EVT018",
             "EVT019",
             "EVT020"
         ]);
     });
-
 
 
     it("should reject requests without an authentication token", async () => {
@@ -786,7 +782,6 @@ describe("Get Events", () => {
     it("should search events by name", async () => {
         const token = generateUserToken();
 
-        // Create two events with different names.
         await prisma.event.createMany({
             data: [
                 {
@@ -812,14 +807,11 @@ describe("Get Events", () => {
             ]
         });
 
-        // Search for events containing "Conference".
         const response = await request(app)
             .get("/api/events?search=Conference")
             .set("Authorization", `Bearer ${token}`);
 
         expect(response.status).toBe(200);
-
-        // Only the matching event should be returned.
         expect(response.body.data).toHaveLength(1);
 
         expect(response.body.data[0]).toMatchObject({
@@ -845,7 +837,8 @@ describe("Get Events", () => {
             }
         });
 
-        // Search using lowercase even though the event name uses uppercase letters.
+        // Search using lowercase even though the event name
+        // contains uppercase letters.
         const response = await request(app)
             .get("/api/events?search=conference")
             .set("Authorization", `Bearer ${token}`);
@@ -857,6 +850,32 @@ describe("Get Events", () => {
             eventCode: "EVT023",
             name: "Java Developer Conference"
         });
+    });
+
+
+    it("should return an empty array when no events match the search", async () => {
+        const token = generateUserToken();
+
+        await prisma.event.create({
+            data: {
+                eventCode: "EVT024",
+                name: "Java Developer Conference",
+                venue: "Venue A",
+                category: "Technology",
+                dateTime: new Date("2027-09-20T10:00:00.000Z"),
+                ticketPrice: 499.99,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        const response = await request(app)
+            .get("/api/events?search=Football")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toEqual([]);
     });
 
 });
