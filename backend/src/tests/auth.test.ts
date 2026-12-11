@@ -3,6 +3,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import app from "../app";
 import { prisma } from "../config/database";
+import jwt from "jsonwebtoken";
 
 // Group all user registration tests together.
 describe("POST /api/auth/register", () => {
@@ -338,6 +339,43 @@ describe("User Login", () => {
 
         // Invalid email format should fail validation.
         expect(response.status).toBe(400);
+    });
+
+
+    it("should generate a valid JWT containing the user's ID and role", async () => {
+        // Create a user with a hashed password.
+        const passwordHash = await bcrypt.hash("SecurePass123", 12);
+
+        const createdUser = await prisma.user.create({
+            data: {
+                name: "Chandan",
+                email: "jwt@example.com",
+                passwordHash
+            }
+        });
+
+        // Log in using valid credentials.
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "jwt@example.com",
+                password: "SecurePass123"
+            });
+
+        // Verify successful login.
+        expect(response.status).toBe(200);
+
+        // Verify the JWT signature using our application secret.
+        const decodedToken = jwt.verify(
+            response.body.data.token,
+            process.env.JWT_SECRET!
+        );
+
+        // Verify that the token contains the correct user information.
+        expect(decodedToken).toMatchObject({
+            userId: createdUser.id,
+            role: "USER"
+        });
     });
 
 
