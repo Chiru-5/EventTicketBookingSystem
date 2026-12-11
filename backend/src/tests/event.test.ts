@@ -712,4 +712,60 @@ describe("Get Events", () => {
         });
     });
 
+
+
+    it("should return events ordered by date from earliest to latest", async () => {
+        const token = generateUserToken();
+
+        // Insert events in reverse chronological order.
+        await prisma.event.createMany({
+            data: [
+                {
+                    eventCode: "EVT020",
+                    name: "Future Conference",
+                    venue: "Venue C",
+                    category: "Technology",
+                    dateTime: new Date("2027-12-20T10:00:00.000Z"),
+                    ticketPrice: 499.99,
+                    totalSeats: 100,
+                    availableSeats: 100
+                },
+                {
+                    eventCode: "EVT018",
+                    name: "Earlier Conference",
+                    venue: "Venue A",
+                    category: "Technology",
+                    dateTime: new Date("2027-06-20T10:00:00.000Z"),
+                    ticketPrice: 299.99,
+                    totalSeats: 100,
+                    availableSeats: 100
+                },
+                {
+                    eventCode: "EVT019",
+                    name: "Middle Conference",
+                    venue: "Venue B",
+                    category: "Technology",
+                    dateTime: new Date("2027-09-20T10:00:00.000Z"),
+                    ticketPrice: 399.99,
+                    totalSeats: 100,
+                    availableSeats: 100
+                }
+            ]
+        });
+
+        const response = await request(app)
+            .get("/api/events")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+
+        expect(
+            response.body.data.map((event: { eventCode: string }) => event.eventCode)
+        ).toEqual([
+            "EVT018",
+            "EVT019",
+            "EVT020"
+        ]);
+    });
+
 });
