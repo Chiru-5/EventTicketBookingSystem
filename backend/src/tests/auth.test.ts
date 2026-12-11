@@ -218,3 +218,47 @@ describe("POST /api/auth/register", () => {
     });
 
 });
+
+
+
+describe("User Login", () => {
+    it("should login a user with valid credentials", async () => {
+        // First, create a user who already has a hashed password.
+        const passwordHash = await bcrypt.hash("SecurePass123", 12);
+
+        await prisma.user.create({
+            data: {
+                name: "Chandan",
+                email: "login@example.com",
+                passwordHash
+            }
+        });
+
+        // Attempt to log in using the correct email and password.
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "login@example.com",
+                password: "SecurePass123"
+            });
+
+        // Verify that login was successful.
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.message).toBe("Login successful");
+
+        // Verify that a JWT token was returned.
+        expect(response.body.data.token).toBeDefined();
+        expect(typeof response.body.data.token).toBe("string");
+
+        // Verify that user details were returned.
+        expect(response.body.data.user).toMatchObject({
+            name: "Chandan",
+            email: "login@example.com",
+            role: "USER"
+        });
+
+        // The password hash must never be returned.
+        expect(response.body.data.user.passwordHash).toBeUndefined();
+    });
+});
