@@ -314,4 +314,18 @@ describe("User Login", () => {
     });
 
 
+    it("should reject login when the password is empty", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: "chandan@example.com",
+                password: ""
+            });
+
+        // An empty password should fail request validation.
+        expect(response.status).toBe(400);
+    });
+
+
+
 });
