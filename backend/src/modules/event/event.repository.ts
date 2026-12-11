@@ -10,16 +10,29 @@ export const createEvent = async (data: Prisma.EventCreateInput) => {
 };
 // Retrieve all events from the database.
 
-export const findAllEvents = async (search?: string) => {
+
+export const findAllEvents = async (
+    search?: string,
+    category?: string
+) => {
     return prisma.event.findMany({
-        where: search
-            ? {
+        where: {
+            // Filter by event name when a search term is provided.
+            ...(search && {
                 name: {
                     contains: search,
                     mode: "insensitive"
                 }
-            }
-            : undefined,
+            }),
+
+            // Filter by category when a category is provided.
+            ...(category && {
+                category: {
+                    equals: category,
+                    mode: "insensitive"
+                }
+            })
+        },
         orderBy: {
             dateTime: "asc"
         }
