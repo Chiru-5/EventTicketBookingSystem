@@ -1,21 +1,14 @@
 
 import express, { Application } from "express";
 import cors from "cors";
+import authRoutes from "./modules/auth/auth.routes";
+import errorHandler from "./middlewares/error.middleware";
 
-// Create the Express application instance.
-// This application will hold our middleware and API routes.
 const app: Application = express();
 
-// Enable JSON request-body parsing.
-// This allows us to access incoming JSON using req.body.
 app.use(express.json());
-
-// Enable Cross-Origin Resource Sharing.
-// This will allow our React frontend to communicate with the backend.
 app.use(cors());
 
-// Basic health-check endpoint.
-// Useful for checking whether the backend server is running.
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -23,5 +16,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Export the application so that server.ts and our tests can use it.
+// Authentication routes.
+app.use("/api/auth", authRoutes);
+
+// Error handler must come after routes.
+app.use(errorHandler);
+
 export default app;

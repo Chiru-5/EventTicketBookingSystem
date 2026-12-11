@@ -1,0 +1,108 @@
+
+import request from "supertest";
+import app from "../app";
+import { prisma } from "../config/database";
+
+// Group all user registration tests together.
+describe("POST /api/auth/register", () => {
+
+    // Clean the testing database before each test.
+    // We delete bookings first because they reference users.
+    beforeEach(async () => {
+        await prisma.booking.deleteMany();
+        await prisma.user.deleteMany();
+    });
+
+    // Close the Prisma connection after all tests finish.
+    afterAll(async () => {
+        await prisma.$disconnect();
+    });
+
+    // Test successful user registration.
+    it("should register a new user successfully", async () => {
+
+        // Arrange: Prepare valid registration details.
+        const userData = {
+            name: "Chandan",
+            email: "chandan@example.com",
+            password: "SecurePass123"
+        };
+
+        // Act: Send a registration request to the API.
+        const response = await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        // Assert: Verify that registration was successful.
+        expect(response.status).toBe(201);
+
+        expect(response.body.success).toBe(true);
+
+        expect(response.body.message).toBe(
+            "User registered successfully"
+        );
+
+        expect(response.body.data).toEqual(
+            expect.objectContaining({
+                name: "Chandan",
+                email: "chandan@example.com",
+                role: "USER"
+            })
+        );
+
+        // The password hash must never be exposed in the response.
+        expect(response.body.data.passwordHash).toBeUndefined();
+
+        // Verify that the user was actually saved in PostgreSQL.
+        const savedUser = await prisma.user.findUnique({
+            where: {
+                email: "chandan@example.com"
+            }
+        });
+
+        expect(savedUser).not.toBeNull();
+    });
+
+
+
+    it("should reject registration when email already exists", async () => {
+        const userData = {
+            name: "Chandan",
+            email: "chandan@example.com",
+            password: "SecurePass123"
+        };
+
+        // Register the user for the first time.
+        await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        // Try registering again with the same email.
+        const response = await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        expect(response.status).toBe(409);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Email already exists");
+    });
+
+
+    it("should reject registration with an invalid email", async () => {
+        const userData = {
+            name: "Chandan",
+            email: "invalid-email",
+            password: "SecurePass123"
+        };
+
+        const response = await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Validation failed");
+    });
+
+
+});
