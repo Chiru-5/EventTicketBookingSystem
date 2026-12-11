@@ -635,5 +635,25 @@ describe("Event Creation", () => {
 
         expect(savedEvents).toHaveLength(1);
     });
+});
+
+
+describe("Get Events", () => {
+
+    it("should allow an authenticated user to retrieve all events", async () => {
+        const token = generateUserToken();
+
+        const response = await request(app)
+            .get("/api/events")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+
+        expect(response.body).toEqual({
+            success: true,
+            message: "Events retrieved successfully",
+            data: expect.any(Array)
+        });
+    });
 
 });
