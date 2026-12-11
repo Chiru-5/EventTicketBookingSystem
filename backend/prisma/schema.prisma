@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Defines the permissions available in our application.
+enum Role {
+  USER
+  ADMIN
+}
+
+// Tracks the current state of a ticket booking.
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+// Stores registered users and their login information.
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+
+  // One user can make multiple bookings.
+  bookings Booking[]
+}
+
+// Stores events created by administrators.
+model Event {
+  id             String   @id @default(uuid())
+  eventCode      String   @unique
+  name           String
+  venue          String
+  category       String
+  dateTime       DateTime
+  ticketPrice    Decimal  @db.Decimal(10, 2)
+  totalSeats     Int
+  availableSeats Int
+  createdAt      DateTime @default(now())
+
+  // One event can have multiple bookings.
+  bookings Booking[]
+
+  // Indexes help improve common event searches.
+  @@index([name])
+  @@index([category])
+  @@index([dateTime])
+  @@index([ticketPrice])
+}
+
+// Stores ticket bookings made by users.
+model Booking {
+  id         String        @id @default(uuid())
+  userId     String
+  eventId    String
+  tickets    Int
+  totalPrice Decimal       @db.Decimal(10, 2)
+  status     BookingStatus @default(CONFIRMED)
+  bookedAt   DateTime      @default(now())
+
+  // Connects each booking to its user.
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // Connects each booking to its event.
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  // Helps retrieve bookings belonging to a user or event.
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+}

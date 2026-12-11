@@ -1,0 +1,21 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/src/generated/prisma
+
+
+# Dependencies
+node_modules/
+
+# Compiled JavaScript
+dist/
+
+# Environment variables and secrets
+.env
+
+# Test coverage
+coverage/
+
+# Logs
+*.log
