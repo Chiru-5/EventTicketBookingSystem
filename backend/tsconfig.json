@@ -1,0 +1,40 @@
+
+{
+  "compilerOptions": {
+    // Target JavaScript version supported by modern Node.js.
+    "target": "ES2022",
+
+    // Use CommonJS modules for our initial Node.js backend setup.
+    "module": "CommonJS",
+
+    // Resolve modules using Node.js conventions.
+    "moduleResolution": "Node",
+
+    // Specify where compiled JavaScript files should be generated.
+    "outDir": "./dist",
+
+    // Our original TypeScript source files are stored here.
+    "rootDir": "./src",
+
+    // Enable strict type checking to catch errors early.
+    "strict": true,
+
+    // Enable compatibility with CommonJS and ES module imports.
+    "esModuleInterop": true,
+
+    // Skip checking declaration files from external dependencies.
+    "skipLibCheck": true,
+
+    // Do not generate JavaScript when compilation contains errors.
+    "noEmitOnError": true,
+
+    // Remove comments from generated JavaScript.
+    "removeComments": true
+  },
+
+  // Include all TypeScript files inside src.
+  "include": ["src"],
+
+  // Exclude generated files and dependencies.
+  "exclude": ["node_modules", "dist"]
+}
