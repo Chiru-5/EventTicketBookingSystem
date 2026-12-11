@@ -192,4 +192,20 @@ describe("POST /api/auth/register", () => {
     });
 
 
+    it("should reject registration when password is missing", async () => {
+        const userData = {
+            name: "Chandan",
+            email: "chandan@example.com"
+        };
+
+        const response = await request(app)
+            .post("/api/auth/register")
+            .send(userData);
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Validation failed");
+    });
+
+
 });
