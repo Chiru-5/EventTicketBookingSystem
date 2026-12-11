@@ -8,3 +8,11 @@ export const createEvent = async (data: Prisma.EventCreateInput) => {
         data
     });
 };
+// Retrieve all events from the database.
+export const findAllEvents = async () => {
+    return prisma.event.findMany({
+        orderBy: {
+            dateTime: "asc"
+        }
+    });
+};

@@ -31,3 +31,8 @@ export const createEvent = async (data: CreateEventData) => {
         totalSeats: data.totalSeats
     });
 };
+
+// Retrieve all events.
+export const getEvents = async () => {
+    return eventRepository.findAllEvents();
+};

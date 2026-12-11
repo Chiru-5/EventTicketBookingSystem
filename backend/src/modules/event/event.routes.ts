@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
 
-import { createEvent } from "./event.controller";
+import { createEvent, getEvents } from "./event.controller";
 import { createEventSchema } from "./event.validation";
 
 import authenticate from "../../middlewares/auth.middleware";
@@ -18,6 +18,13 @@ router.post(
     authorize(Role.ADMIN),
     validate(createEventSchema),
     createEvent
+);
+
+// Both USER and ADMIN can retrieve events.
+router.get(
+    "/",
+    authenticate,
+    getEvents
 );
 
 export default router;
