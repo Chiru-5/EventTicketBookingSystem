@@ -23,7 +23,7 @@ describe("POST /api/auth/register", () => {
 
         // Arrange: Prepare valid registration details.
         const userData = {
-            name: "Chandan",
+            name: "  Chandan  ",
             email: "chandan@example.com",
             password: "SecurePass123"
         };
@@ -53,12 +53,16 @@ describe("POST /api/auth/register", () => {
         // The password hash must never be exposed in the response.
         expect(response.body.data.passwordHash).toBeUndefined();
 
-        // Verify that the user was actually saved in PostgreSQL.
         const savedUser = await prisma.user.findUnique({
             where: {
                 email: "chandan@example.com"
             }
         });
+
+        expect(savedUser).not.toBeNull();
+
+        // Verify that whitespace was removed before saving.
+        expect(savedUser?.name).toBe("Chandan");
 
         expect(savedUser).not.toBeNull();
     });
