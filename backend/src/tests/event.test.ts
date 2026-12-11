@@ -768,4 +768,18 @@ describe("Get Events", () => {
         ]);
     });
 
+
+
+    it("should reject requests without an authentication token", async () => {
+        const response = await request(app)
+            .get("/api/events");
+
+        expect(response.status).toBe(401);
+
+        expect(response.body).toMatchObject({
+            success: false,
+            message: "Authentication required"
+        });
+    });
+
 });
