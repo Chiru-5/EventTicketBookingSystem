@@ -28,3 +28,28 @@ export const register = async (
     return next(error);
   }
 };
+
+
+
+export const login = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        // Extract login credentials from the request body.
+        const { email, password } = req.body;
+
+        // Call the service to authenticate the user.
+        const result = await authService.loginUser(email, password);
+
+        // Return the JWT token and user details.
+        return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            data: result
+        });
+    } catch (error) {
+        return next(error);
+    }
+};

@@ -1,12 +1,15 @@
 
 import { Router } from "express";
-import { register } from "./auth.controller";
+import { register, login } from "./auth.controller";
 import validate from "../../middlewares/validate.middleware";
-import { registerSchema } from "./auth.validation";
+import { registerSchema, loginSchema } from "./auth.validation";
 
 const router = Router();
 
-// Validate the request before calling the controller.
+// Validate registration data before calling the controller.
 router.post("/register", validate(registerSchema), register);
+
+// Validate login data before calling the controller.
+router.post("/login", validate(loginSchema), login);
 
 export default router;
