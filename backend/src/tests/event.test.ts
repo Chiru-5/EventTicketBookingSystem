@@ -782,4 +782,81 @@ describe("Get Events", () => {
         });
     });
 
+
+    it("should search events by name", async () => {
+        const token = generateUserToken();
+
+        // Create two events with different names.
+        await prisma.event.createMany({
+            data: [
+                {
+                    eventCode: "EVT021",
+                    name: "Java Developer Conference",
+                    venue: "Venue A",
+                    category: "Technology",
+                    dateTime: new Date("2027-06-20T10:00:00.000Z"),
+                    ticketPrice: 499.99,
+                    totalSeats: 100,
+                    availableSeats: 100
+                },
+                {
+                    eventCode: "EVT022",
+                    name: "Music Festival",
+                    venue: "Venue B",
+                    category: "Entertainment",
+                    dateTime: new Date("2027-07-20T10:00:00.000Z"),
+                    ticketPrice: 299.99,
+                    totalSeats: 200,
+                    availableSeats: 200
+                }
+            ]
+        });
+
+        // Search for events containing "Conference".
+        const response = await request(app)
+            .get("/api/events?search=Conference")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+
+        // Only the matching event should be returned.
+        expect(response.body.data).toHaveLength(1);
+
+        expect(response.body.data[0]).toMatchObject({
+            eventCode: "EVT021",
+            name: "Java Developer Conference"
+        });
+    });
+
+
+    it("should perform case-insensitive event name search", async () => {
+        const token = generateUserToken();
+
+        await prisma.event.create({
+            data: {
+                eventCode: "EVT023",
+                name: "Java Developer Conference",
+                venue: "Venue A",
+                category: "Technology",
+                dateTime: new Date("2027-08-20T10:00:00.000Z"),
+                ticketPrice: 499.99,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Search using lowercase even though the event name uses uppercase letters.
+        const response = await request(app)
+            .get("/api/events?search=conference")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(1);
+
+        expect(response.body.data[0]).toMatchObject({
+            eventCode: "EVT023",
+            name: "Java Developer Conference"
+        });
+    });
+
 });
