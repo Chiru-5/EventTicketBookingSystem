@@ -591,4 +591,49 @@ describe("Event Creation", () => {
         expect(savedEvent).toBeNull();
     });
 
+
+    it("should reject event creation when the event code already exists", async () => {
+        const token = generateAdminToken();
+
+        const eventData = {
+            eventCode: "EVT016",
+            name: "Technology Conference",
+            venue: "Tech Convention Centre",
+            category: "Technology",
+            dateTime: "2027-12-20T10:00:00.000Z",
+            ticketPrice: 199.99,
+            totalSeats: 100
+        };
+
+        // First request: create the event successfully.
+        const firstResponse = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(firstResponse.status).toBe(201);
+
+        // Second request: use the same event code.
+        const secondResponse = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(secondResponse.status).toBe(409);
+
+        expect(secondResponse.body).toEqual({
+            success: false,
+            message: "Event code already exists"
+        });
+
+        // Confirm that only one event was saved.
+        const savedEvents = await prisma.event.findMany({
+            where: {
+                eventCode: "EVT016"
+            }
+        });
+
+        expect(savedEvents).toHaveLength(1);
+    });
+
 });
