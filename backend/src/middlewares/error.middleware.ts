@@ -1,5 +1,6 @@
 
 import { ErrorRequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 
 const errorHandler: ErrorRequestHandler = (
     error,
@@ -15,6 +16,17 @@ const errorHandler: ErrorRequestHandler = (
         return res.status(409).json({
             success: false,
             message: "Email already exists"
+        });
+    }
+
+    // Handle duplicate event codes.
+    if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+    ) {
+        return res.status(409).json({
+            success: false,
+            message: "Event code already exists"
         });
     }
 
