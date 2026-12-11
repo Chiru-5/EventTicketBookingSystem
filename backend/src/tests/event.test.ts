@@ -272,4 +272,39 @@ describe("Event Creation", () => {
     });
 
 
+
+    it("should reject event creation with zero total seats", async () => {
+        const token = generateAdminToken();
+
+        const eventData = {
+            eventCode: "EVT007",
+            name: "Technology Conference",
+            venue: "Tech Convention Centre",
+            category: "Technology",
+            dateTime: "2027-10-20T10:00:00.000Z",
+            ticketPrice: 199.99,
+            totalSeats: 0
+        };
+
+        const response = await request(app)
+            .post("/api/events")
+            .set("Authorization", `Bearer ${token}`)
+            .send(eventData);
+
+        expect(response.status).toBe(400);
+
+        expect(response.body).toEqual({
+            success: false,
+            message: "Validation failed"
+        });
+
+        const savedEvent = await prisma.event.findUnique({
+            where: {
+                eventCode: "EVT007"
+            }
+        });
+
+        expect(savedEvent).toBeNull();
+    });
+
 });
