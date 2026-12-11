@@ -130,4 +130,38 @@ describe("Event Creation", () => {
         expect(savedEvent).toBeNull();
     });
 
+
+
+    it("should reject event creation without an authentication token", async () => {
+        const eventData = {
+            eventCode: "EVT003",
+            name: "Developer Conference 2027",
+            venue: "Tech Convention Centre",
+            category: "Technology",
+            dateTime: "2027-07-20T10:00:00.000Z",
+            ticketPrice: 399.99,
+            totalSeats: 400
+        };
+
+        const response = await request(app)
+            .post("/api/events")
+            .send(eventData);
+
+        expect(response.status).toBe(401);
+
+        expect(response.body).toEqual({
+            success: false,
+            message: "Authentication required"
+        });
+
+        // Confirm that the event was not saved.
+        const savedEvent = await prisma.event.findUnique({
+            where: {
+                eventCode: "EVT003"
+            }
+        });
+
+        expect(savedEvent).toBeNull();
+    });
+
 });
