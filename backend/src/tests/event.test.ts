@@ -1136,3 +1136,444 @@ describe("Get Event By ID", () => {
     });
 });
 
+
+
+describe("Update Event", () => {
+    it("should allow an admin to update an existing event", async () => {
+        // Arrange: Create an event in the test database.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-001",
+                name: "Old Event Name",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Send an update request as an admin.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-001",
+                name: "Updated Event Name",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: Verify that the event was updated.
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.message).toBe("Event updated successfully");
+        expect(response.body.data.name).toBe("Updated Event Name");
+        expect(response.body.data.venue).toBe("Mumbai");
+        expect(Number(response.body.data.ticketPrice)).toBe(700);
+    });
+
+
+    it("should prevent a normal user from updating an event", async () => {
+        // Arrange: Create an event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-USER-001",
+                name: "Original Event",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Try to update the event as a normal user.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateUserToken()}`)
+            .send({
+                eventCode: "UPDATE-USER-001",
+                name: "Modified Event",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: The user should be denied access.
+        expect(response.status).toBe(403);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Access forbidden");
+    });
+
+
+    it("should reject event updates without an authentication token", async () => {
+        // Arrange: Create an event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-NO-AUTH-001",
+                name: "Original Event",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Try to update without providing a token.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .send({
+                eventCode: "UPDATE-NO-AUTH-001",
+                name: "Modified Event",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: Authentication should be required.
+        expect(response.status).toBe(401);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Authentication required");
+    });
+
+    it("should return 404 when updating a nonexistent event", async () => {
+        const response = await request(app)
+            .put("/api/events/550e8400-e29b-41d4-a716-446655440000")
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-MISSING-001",
+                name: "Updated Event",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        expect(response.status).toBe(404);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Event not found");
+    });
+
+
+    it("should prevent reducing total seats below already booked seats", async () => {
+        // Arrange: Create a user who has booked tickets.
+        const user = await prisma.user.create({
+            data: {
+                name: "Test User",
+                email: `seat-test-${Date.now()}@example.com`,
+                passwordHash: "test-password-hash"
+            }
+        });
+
+        // Create an event with 100 total seats and 80 available seats.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-SEATS-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 80
+            }
+        });
+
+        // Record an actual booking of 20 tickets.
+        await prisma.booking.create({
+            data: {
+                userId: user.id,
+                eventId: event.id,
+                tickets: 20,
+                totalPrice: 10000
+            }
+        });
+
+        // Act: Admin tries to reduce capacity to 10 seats.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-SEATS-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 10
+            });
+
+        // Assert: The update should be rejected.
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe(
+            "Total seats cannot be less than already booked seats"
+        );
+    });
+
+
+    it("should preserve existing bookings when increasing event capacity", async () => {
+        // Arrange: Create a user.
+        const user = await prisma.user.create({
+            data: {
+                name: "Test User",
+                email: `capacity-test-${Date.now()}@example.com`,
+                passwordHash: "test-password-hash"
+            }
+        });
+
+        // Create an event with 100 seats and 80 available seats.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-CAPACITY-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 80
+            }
+        });
+
+        // Record a booking of 20 tickets.
+        const booking = await prisma.booking.create({
+            data: {
+                userId: user.id,
+                eventId: event.id,
+                tickets: 20,
+                totalPrice: 10000
+            }
+        });
+
+        // Act: Increase the event capacity from 100 to 150.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-CAPACITY-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: Verify the updated capacity and availability.
+        expect(response.status).toBe(200);
+        expect(response.body.data.totalSeats).toBe(150);
+        expect(response.body.data.availableSeats).toBe(130);
+
+        // Verify that the existing booking remains unchanged.
+        const savedBooking = await prisma.booking.findUnique({
+            where: {
+                id: booking.id
+            }
+        });
+
+        expect(savedBooking).not.toBeNull();
+        expect(savedBooking?.tickets).toBe(20);
+        expect(savedBooking?.status).toBe("CONFIRMED");
+    });
+
+    it("should reject updating an event with an existing event code", async () => {
+        // Arrange: Create two events with different event codes.
+        const firstEvent = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-DUP-001",
+                name: "First Event",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-DUP-002",
+                name: "Second Event",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: new Date("2027-09-15T10:00:00.000Z"),
+                ticketPrice: 600,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Try to assign the second event's code to the first event.
+        const response = await request(app)
+            .put(`/api/events/${firstEvent.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-DUP-002",
+                name: "Updated First Event",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: "2027-10-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: The duplicate event code should be rejected.
+        expect(response.status).toBe(409);
+        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Event code already exists");
+    });
+
+
+    it("should reject updating an event with a past date", async () => {
+        // Arrange: Create an existing event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-PAST-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Try to update the event with a past date.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-PAST-001",
+                name: "Updated Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: "2025-01-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: The update should be rejected.
+        expect(response.status).toBe(400);
+    });
+
+    it.each([0, -100])(
+        "should reject updating an event with ticket price %s",
+        async (ticketPrice) => {
+            // Arrange: Create an existing event.
+            const event = await prisma.event.create({
+                data: {
+                    eventCode: "UPDATE-PRICE-001",
+                    name: "Technology Conference",
+                    venue: "Delhi",
+                    category: "Technology",
+                    dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                    ticketPrice: 500,
+                    totalSeats: 100,
+                    availableSeats: 100
+                }
+            });
+
+            // Act: Try to update with an invalid ticket price.
+            const response = await request(app)
+                .put(`/api/events/${event.id}`)
+                .set("Authorization", `Bearer ${generateAdminToken()}`)
+                .send({
+                    eventCode: "UPDATE-PRICE-001",
+                    name: "Updated Conference",
+                    venue: "Delhi",
+                    category: "Technology",
+                    dateTime: "2027-09-15T10:00:00.000Z",
+                    ticketPrice,
+                    totalSeats: 150
+                });
+
+            // Assert: Invalid prices should be rejected.
+            expect(response.status).toBe(400);
+        }
+    );
+
+    it.each([0, -10, 10.5])(
+        "should reject updating an event with total seats %s",
+        async (totalSeats) => {
+            // Arrange: Create an existing event.
+            const event = await prisma.event.create({
+                data: {
+                    eventCode: "UPDATE-SEATS-INVALID-001",
+                    name: "Technology Conference",
+                    venue: "Delhi",
+                    category: "Technology",
+                    dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                    ticketPrice: 500,
+                    totalSeats: 100,
+                    availableSeats: 100
+                }
+            });
+
+            // Act: Try to update with an invalid seat count.
+            const response = await request(app)
+                .put(`/api/events/${event.id}`)
+                .set("Authorization", `Bearer ${generateAdminToken()}`)
+                .send({
+                    eventCode: "UPDATE-SEATS-INVALID-001",
+                    name: "Updated Conference",
+                    venue: "Delhi",
+                    category: "Technology",
+                    dateTime: "2027-09-15T10:00:00.000Z",
+                    ticketPrice: 700,
+                    totalSeats
+                });
+
+            // Assert: Invalid seat counts should be rejected.
+            expect(response.status).toBe(400);
+        }
+    );
+
+
+    it("should reject updating an event when the name is missing", async () => {
+        // Arrange: Create an existing event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "UPDATE-MISSING-NAME-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Send an update request without the event name.
+        const response = await request(app)
+            .put(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`)
+            .send({
+                eventCode: "UPDATE-MISSING-NAME-001",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: "2027-09-15T10:00:00.000Z",
+                ticketPrice: 700,
+                totalSeats: 150
+            });
+
+        // Assert: The request should be rejected.
+        expect(response.status).toBe(400);
+    });
+});
