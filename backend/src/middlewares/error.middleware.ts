@@ -62,6 +62,39 @@ const errorHandler: ErrorRequestHandler = (
         });
     }
 
+    // Handle booking requests when insufficient seats are available.
+    if (
+        error instanceof Error &&
+        error.message === "INSUFFICIENT_SEATS"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Not enough seats available"
+        });
+    }
+
+    // Handle booking requests for events that do not exist.
+    if (
+        error instanceof Error &&
+        error.message === "EVENT_NOT_FOUND"
+    ) {
+        return res.status(404).json({
+            success: false,
+            message: "Event not found"
+        });
+    }
+
+    // Handle booking requests for events that have already taken place.
+    if (
+        error instanceof Error &&
+        error.message === "EVENT_NOT_IN_FUTURE"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Cannot book tickets for a past event"
+        });
+    }
+
     // Handle incorrect login credentials.
     if (
         error instanceof Error &&
