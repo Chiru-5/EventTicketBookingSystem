@@ -9,6 +9,7 @@ module.exports = {
         tsconfig: {
           jsx: "react-jsx",
           module: "CommonJS",
+          types: ["jest", "@testing-library/jest-dom", "node"],
         },
       },
     ],

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Navbar() {
     return (
         <nav className="bg-white px-8 py-4 shadow-sm">
@@ -9,32 +11,32 @@ function Navbar() {
 
                 {/* Main navigation links */}
                 <div className="flex items-center gap-8">
-                    <a
-                        href="/events"
+                    <Link
+                        to="/events"
                         className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
                     >
                         Explore
-                    </a>
+                    </Link>
 
-                    <a
-                        href="/my-bookings"
+                    <Link
+                        to="/my-bookings"
                         className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
                     >
                         My Bookings
-                    </a>
+                    </Link>
 
-                    <a
-                        href="/login"
+                    <Link
+                        to="/login"
                         className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
                     >
                         Login
-                    </a>
-                    <a
-                        href="/register"
+                    </Link>
+                    <Link
+                        to="/register"
                         className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
                     >
                         Register
-                    </a>
+                    </Link>
                 </div>
             </div>
         </nav>
