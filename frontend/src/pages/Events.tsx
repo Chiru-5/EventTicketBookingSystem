@@ -18,6 +18,12 @@ function Events() {
                         className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-[#172B4D] outline-none transition focus:border-[#4263EB] focus:ring-2 focus:ring-[#4263EB]/20"
                     />
                 </div>
+                {/* Upcoming Events section */}
+                <section className="mt-12">
+                    <h2 className="text-2xl font-bold text-[#172B4D]">
+                        Upcoming Events
+                    </h2>
+                </section>
             </div>
         </main>
     );
