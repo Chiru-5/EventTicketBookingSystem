@@ -64,3 +64,115 @@ export const createBooking = async (
         });
     });
 };
+
+
+// Retrieve all bookings belonging to a specific user.
+export const findBookingsByUserId = async (userId: string) => {
+    return prisma.booking.findMany({
+        where: {
+            userId
+        },
+        include: {
+            event: true
+        },
+        orderBy: {
+            bookedAt: "desc"
+        }
+    });
+};
+
+
+// Find a specific booking belonging to a particular user.
+export const findBookingById = async (
+    bookingId: string,
+    userId: string
+) => {
+    return prisma.booking.findFirst({
+        where: {
+            id: bookingId,
+            userId
+        },
+        include: {
+            event: true
+        }
+    });
+};
+
+// Cancel a booking and restore the event's available seats.
+export const cancelBooking = async (
+    bookingId: string,
+    userId: string
+) => {
+    // All cancellation operations must succeed or fail together.
+    return prisma.$transaction(async (tx) => {
+
+        // Find the booking only if it belongs to this user.
+        const booking = await tx.booking.findFirst({
+            where: {
+                id: bookingId,
+                userId
+            },
+            include: {
+                event: true
+            }
+        });
+
+        // Do not reveal whether another user's booking exists.
+        if (!booking) {
+            throw new Error("BOOKING_NOT_FOUND");
+        }
+
+        // A cancelled booking cannot be cancelled again.
+        if (booking.status === "CANCELLED") {
+            throw new Error("BOOKING_ALREADY_CANCELLED");
+        }
+
+        // Cancellation must happen more than 12 hours before the event.
+        const twelveHoursInMilliseconds = 12 * 60 * 60 * 1000;
+        const timeUntilEvent =
+            booking.event.dateTime.getTime() - Date.now();
+
+        if (timeUntilEvent <= twelveHoursInMilliseconds) {
+            throw new Error("CANCELLATION_DEADLINE_PASSED");
+        }
+
+        // Change the status only if the booking is still confirmed.
+        // This also protects against two cancellation requests racing.
+        const cancellation = await tx.booking.updateMany({
+            where: {
+                id: bookingId,
+                userId,
+                status: "CONFIRMED"
+            },
+            data: {
+                status: "CANCELLED"
+            }
+        });
+
+        if (cancellation.count === 0) {
+            throw new Error("BOOKING_ALREADY_CANCELLED");
+        }
+
+        // Return the cancelled tickets to the event.
+        await tx.event.update({
+            where: {
+                id: booking.eventId
+            },
+            data: {
+                availableSeats: {
+                    increment: booking.tickets
+                }
+            }
+        });
+
+        // Return the updated booking with its event details.
+        return tx.booking.findUnique({
+            where: {
+                id: bookingId
+            },
+            include: {
+                event: true
+            }
+        });
+    });
+};

@@ -95,6 +95,40 @@ const errorHandler: ErrorRequestHandler = (
         });
     }
 
+    // Handle cancellation requests for bookings that do not exist
+    // or do not belong to the authenticated user.
+    if (
+        error instanceof Error &&
+        error.message === "BOOKING_NOT_FOUND"
+    ) {
+        return res.status(404).json({
+            success: false,
+            message: "Booking not found"
+        });
+    }
+
+    // Handle attempts to cancel an already cancelled booking.
+    if (
+        error instanceof Error &&
+        error.message === "BOOKING_ALREADY_CANCELLED"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Booking is already cancelled"
+        });
+    }
+
+    // Handle cancellation requests made within the 12-hour deadline.
+    if (
+        error instanceof Error &&
+        error.message === "CANCELLATION_DEADLINE_PASSED"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Cancellation is only allowed more than 12 hours before the event"
+        });
+    }
+
     // Handle incorrect login credentials.
     if (
         error instanceof Error &&
