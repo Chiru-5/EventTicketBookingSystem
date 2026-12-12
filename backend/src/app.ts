@@ -1,12 +1,15 @@
 
 import express, { Application } from "express";
 import cors from "cors";
+import helmet from "helmet";
 import authRoutes from "./modules/auth/auth.routes";
 import errorHandler from "./middlewares/error.middleware";
 import eventRoutes from "./modules/event/event.routes";
 import bookingRoutes from "./modules/booking/booking.routes";
 
 const app: Application = express();
+
+app.use(helmet());
 
 const getAllowedOrigins = (): string[] =>
   (process.env.CORS_ORIGIN ?? "")
