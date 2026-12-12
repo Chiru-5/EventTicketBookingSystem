@@ -1,4 +1,37 @@
+import EventCard from "../components/EventCard";
+import { useState } from "react";
+
 function Events() {
+
+    const [searchTerm, setSearchTerm] = useState("");
+
+    const events = [
+        {
+            id: 1,
+            name: "Tech Conference 2026",
+            category: "Technology",
+            dateTime: "2026-12-20T10:00:00.000Z",
+            ticketPrice: 500,
+        },
+        {
+            id: 2,
+            name: "Music Festival",
+            category: "Music",
+            dateTime: "2026-12-25T15:00:00.000Z",
+            ticketPrice: 800,
+        },
+        {
+            id: 3,
+            name: "Startup Networking Event",
+            category: "Business",
+            dateTime: "2026-12-28T09:00:00.000Z",
+            ticketPrice: 300,
+        },
+    ];
+
+    const filteredEvents = events.filter((event) =>
+        event.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
     return (
         <main className="min-h-screen bg-[#F5F6F8] px-8 py-10">
             <div className="mx-auto max-w-7xl">
@@ -16,6 +49,8 @@ function Events() {
                         type="text"
                         placeholder="Search events by name..."
                         className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-[#172B4D] outline-none transition focus:border-[#4263EB] focus:ring-2 focus:ring-[#4263EB]/20"
+                        value={searchTerm}
+                        onChange={(event) => setSearchTerm(event.target.value)}
                     />
                 </div>
                 {/* Upcoming Events section */}
@@ -23,6 +58,27 @@ function Events() {
                     <h2 className="text-2xl font-bold text-[#172B4D]">
                         Upcoming Events
                     </h2>
+
+                    {/* Display event cards in a responsive grid */}
+                    <div className="mt-6">
+                        {filteredEvents.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                {filteredEvents.map((event) => (
+                                    <EventCard
+                                        key={event.id}
+                                        name={event.name}
+                                        category={event.category}
+                                        dateTime={event.dateTime}
+                                        ticketPrice={event.ticketPrice}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="py-10 text-center text-[#64748B]">
+                                No events found.
+                            </p>
+                        )}
+                    </div>
                 </section>
             </div>
         </main>
