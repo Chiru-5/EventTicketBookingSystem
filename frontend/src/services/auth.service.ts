@@ -1,35 +1,27 @@
-
 import api from "./api";
+import type {
+  ApiResponse,
+  LoginCredentials,
+  LoginData,
+  RegisterCredentials,
+  User,
+} from "../types";
 
-// Data sent to the backend during login.
-interface LoginCredentials {
-  email: string;
-  password: string;
-}
+export const register = async (
+  credentials: RegisterCredentials
+): Promise<ApiResponse<User>> => {
+  const response = await api.post<ApiResponse<User>>(
+    "/auth/register",
+    credentials
+  );
 
-// User information returned by the backend.
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: "USER" | "ADMIN";
-}
+  return response.data;
+};
 
-// Expected successful login response.
-interface LoginResponse {
-  success: boolean;
-  message: string;
-  data: {
-    token: string;
-    user: User;
-  };
-}
-
-// Send login credentials to the backend.
 export const login = async (
   credentials: LoginCredentials
-): Promise<LoginResponse> => {
-  const response = await api.post<LoginResponse>(
+): Promise<ApiResponse<LoginData>> => {
+  const response = await api.post<ApiResponse<LoginData>>(
     "/auth/login",
     credentials
   );
