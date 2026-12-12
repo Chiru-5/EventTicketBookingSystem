@@ -1101,6 +1101,38 @@ describe("Get Events", () => {
         expect(response.body.data).toHaveLength(1);
         expect(response.body.data[0].name).toBe("Java Technology Conference");
     });
-
-
 });
+
+
+
+
+describe("Get Event By ID", () => {
+    it("should retrieve an event by ID for an authenticated user", async () => {
+        // Create an event in the test database.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "GET-ID-001",
+                name: "Java Developer Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Request the event using its database ID.
+        const response = await request(app)
+            .get(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        // Verify the response.
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data.id).toBe(event.id);
+        expect(response.body.data.name).toBe("Java Developer Conference");
+        expect(response.body.data.category).toBe("Technology");
+    });
+});
+
