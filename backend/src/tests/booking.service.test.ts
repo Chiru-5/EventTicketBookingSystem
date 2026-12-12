@@ -82,7 +82,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.createBooking("user-1", "missing-event", 2)
-      ).rejects.toThrow("EVENT_NOT_FOUND");
+      ).rejects.toMatchObject({
+        code: "EVENT_NOT_FOUND",
+        message: "Event not found",
+      });
     });
 
     it("rejects when the event is in the past", async () => {
@@ -94,7 +97,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.createBooking("user-1", "event-1", 2)
-      ).rejects.toThrow("EVENT_NOT_IN_FUTURE");
+      ).rejects.toMatchObject({
+        code: "EVENT_NOT_IN_FUTURE",
+        message: "Cannot book tickets for a past event",
+      });
     });
 
     it("rejects when atomic seat decrement returns count 0 and does not insert booking", async () => {
@@ -105,7 +111,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.createBooking("user-1", "event-1", 5)
-      ).rejects.toThrow("INSUFFICIENT_SEATS");
+      ).rejects.toMatchObject({
+        code: "INSUFFICIENT_SEATS",
+        message: "Not enough seats available",
+      });
 
       expect(mockRepository.insertBooking).not.toHaveBeenCalled();
     });
@@ -147,7 +156,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.cancelBooking("booking-1", "other-user")
-      ).rejects.toThrow("BOOKING_NOT_FOUND");
+      ).rejects.toMatchObject({
+        code: "BOOKING_NOT_FOUND",
+        message: "Booking not found",
+      });
     });
 
     it("rejects an already-cancelled booking", async () => {
@@ -157,7 +169,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.cancelBooking("booking-1", "user-1")
-      ).rejects.toThrow("BOOKING_ALREADY_CANCELLED");
+      ).rejects.toMatchObject({
+        code: "BOOKING_ALREADY_CANCELLED",
+        message: "Booking is already cancelled",
+      });
     });
 
     it("rejects cancellation when less than 12 hours remain", async () => {
@@ -171,7 +186,11 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.cancelBooking("booking-1", "user-1")
-      ).rejects.toThrow("CANCELLATION_DEADLINE_PASSED");
+      ).rejects.toMatchObject({
+        code: "CANCELLATION_DEADLINE_PASSED",
+        message:
+          "Cancellation is only allowed more than 12 hours before the event",
+      });
     });
 
     it("rejects cancellation when exactly 12 hours remain", async () => {
@@ -185,7 +204,11 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.cancelBooking("booking-1", "user-1")
-      ).rejects.toThrow("CANCELLATION_DEADLINE_PASSED");
+      ).rejects.toMatchObject({
+        code: "CANCELLATION_DEADLINE_PASSED",
+        message:
+          "Cancellation is only allowed more than 12 hours before the event",
+      });
     });
 
     it("rejects when atomic cancellation update returns count 0 and does not restore seats", async () => {
@@ -196,7 +219,10 @@ describe("booking.service unit tests", () => {
 
       await expect(
         bookingService.cancelBooking("booking-1", "user-1")
-      ).rejects.toThrow("BOOKING_ALREADY_CANCELLED");
+      ).rejects.toMatchObject({
+        code: "BOOKING_ALREADY_CANCELLED",
+        message: "Booking is already cancelled",
+      });
 
       expect(mockRepository.incrementEventSeats).not.toHaveBeenCalled();
     });

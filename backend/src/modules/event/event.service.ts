@@ -1,5 +1,6 @@
 
 import * as eventRepository from "./event.repository";
+import { AppError } from "../../errors/AppError";
 
 // Data received after request validation.
 type CreateEventData = {
@@ -83,7 +84,8 @@ export const updateEvent = async (
 
     // Prevent reducing event capacity below booked seats.
     if (data.totalSeats < bookedSeats) {
-        throw new Error(
+        throw new AppError(
+            "TOTAL_SEATS_BELOW_BOOKED",
             "Total seats cannot be less than already booked seats"
         );
     }

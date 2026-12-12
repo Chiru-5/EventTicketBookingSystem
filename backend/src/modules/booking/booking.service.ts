@@ -1,4 +1,5 @@
 import * as bookingRepository from "./booking.repository";
+import { AppError } from "../../errors/AppError";
 
 const CANCELLATION_DEADLINE_MS = 12 * 60 * 60 * 1000;
 
@@ -11,13 +12,16 @@ export const createBooking = async (
         const event = await bookingRepository.findEventById(eventId, tx);
 
         if (!event) {
-            throw new Error("EVENT_NOT_FOUND");
+            throw new AppError("EVENT_NOT_FOUND", "Event not found");
         }
 
         const now = new Date();
 
         if (event.dateTime <= now) {
-            throw new Error("EVENT_NOT_IN_FUTURE");
+            throw new AppError(
+                "EVENT_NOT_IN_FUTURE",
+                "Cannot book tickets for a past event"
+            );
         }
 
         const seatUpdate =
@@ -29,7 +33,10 @@ export const createBooking = async (
             );
 
         if (seatUpdate.count === 0) {
-            throw new Error("INSUFFICIENT_SEATS");
+            throw new AppError(
+                "INSUFFICIENT_SEATS",
+                "Not enough seats available"
+            );
         }
 
         const totalPrice = event.ticketPrice.mul(tickets);
@@ -69,18 +76,24 @@ export const cancelBooking = async (
         );
 
         if (!booking) {
-            throw new Error("BOOKING_NOT_FOUND");
+            throw new AppError("BOOKING_NOT_FOUND", "Booking not found");
         }
 
         if (booking.status === "CANCELLED") {
-            throw new Error("BOOKING_ALREADY_CANCELLED");
+            throw new AppError(
+                "BOOKING_ALREADY_CANCELLED",
+                "Booking is already cancelled"
+            );
         }
 
         const timeUntilEvent =
             booking.event.dateTime.getTime() - Date.now();
 
         if (timeUntilEvent <= CANCELLATION_DEADLINE_MS) {
-            throw new Error("CANCELLATION_DEADLINE_PASSED");
+            throw new AppError(
+                "CANCELLATION_DEADLINE_PASSED",
+                "Cancellation is only allowed more than 12 hours before the event"
+            );
         }
 
         const cancellation =
@@ -91,7 +104,10 @@ export const cancelBooking = async (
             );
 
         if (cancellation.count === 0) {
-            throw new Error("BOOKING_ALREADY_CANCELLED");
+            throw new AppError(
+                "BOOKING_ALREADY_CANCELLED",
+                "Booking is already cancelled"
+            );
         }
 
         await bookingRepository.incrementEventSeats(
