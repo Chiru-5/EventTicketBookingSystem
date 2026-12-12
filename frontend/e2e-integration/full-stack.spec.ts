@@ -149,7 +149,7 @@ test.describe.serial("Full-Stack Real Integration E2E", () => {
 
     await page.getByRole("button", { name: "Cancel Booking" }).click();
     await page.getByRole("button", { name: "Confirm Cancellation" }).click();
-    await expect(page.getByText("CANCELLED")).toBeVisible();
+    await expect(page.getByText("CANCELLED", { exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Explore" }).click();
     await page
@@ -166,6 +166,9 @@ test.describe.serial("Full-Stack Real Integration E2E", () => {
     await page.getByLabel("Password", { exact: true }).fill(USER_PASSWORD);
     await page.getByRole("button", { name: "Login" }).click();
 
+    await expect(
+      page.getByRole("heading", { name: "Discover Events" })
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Admin" })).toBeHidden();
     await page.goto("/admin");
     await expect(page.getByText("Access denied")).toBeVisible();

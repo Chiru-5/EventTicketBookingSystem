@@ -17,7 +17,7 @@ module.exports = {
 
   testMatch: ["**/?(*.)+(spec|test).[tj]s?(x)"],
 
-  testPathIgnorePatterns: ["/node_modules/", "/e2e/"],
+  testPathIgnorePatterns: ["/node_modules/", "/e2e/", "/e2e-integration/"],
 
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"],
 };

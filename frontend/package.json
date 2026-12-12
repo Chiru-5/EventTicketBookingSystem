@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:e2e:integration": "playwright test -c playwright.integration.config.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
