@@ -977,4 +977,130 @@ describe("Get Events", () => {
     });
 
 
+    it("should filter events by the entire calendar date", async () => {
+        // Event on the requested date, in the morning.
+        await prisma.event.create({
+            data: {
+                eventCode: "DATE-001",
+                name: "Morning Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T09:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Event on the same date, in the evening.
+        await prisma.event.create({
+            data: {
+                eventCode: "DATE-002",
+                name: "Evening Concert",
+                venue: "Mumbai",
+                category: "Music",
+                dateTime: new Date("2027-08-15T18:30:00.000Z"),
+                ticketPrice: 800,
+                totalSeats: 200,
+                availableSeats: 200
+            }
+        });
+
+        // Event on the previous date. It should not be returned.
+        await prisma.event.create({
+            data: {
+                eventCode: "DATE-003",
+                name: "Previous Day Event",
+                venue: "Pune",
+                category: "Technology",
+                dateTime: new Date("2027-08-14T23:59:00.000Z"),
+                ticketPrice: 400,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Event on the next date. It should not be returned.
+        await prisma.event.create({
+            data: {
+                eventCode: "DATE-004",
+                name: "Next Day Event",
+                venue: "Chandigarh",
+                category: "Music",
+                dateTime: new Date("2027-08-16T00:00:00.000Z"),
+                ticketPrice: 600,
+                totalSeats: 150,
+                availableSeats: 150
+            }
+        });
+
+        const response = await request(app)
+            .get("/api/events?date=2027-08-15")
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(2);
+
+        const eventNames = response.body.data.map(
+            (event: { name: string }) => event.name
+        );
+
+        expect(eventNames).toContain("Morning Conference");
+        expect(eventNames).toContain("Evening Concert");
+    });
+
+
+    it("should combine name, category and date filters", async () => {
+        // Matches all three filters.
+        await prisma.event.create({
+            data: {
+                eventCode: "COMBO-001",
+                name: "Java Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Matches name and category, but not date.
+        await prisma.event.create({
+            data: {
+                eventCode: "COMBO-002",
+                name: "Java Developer Meetup",
+                venue: "Mumbai",
+                category: "Technology",
+                dateTime: new Date("2027-08-16T10:00:00.000Z"),
+                ticketPrice: 600,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Matches name and date, but not category.
+        await prisma.event.create({
+            data: {
+                eventCode: "COMBO-003",
+                name: "Java Music Festival",
+                venue: "Pune",
+                category: "Music",
+                dateTime: new Date("2027-08-15T15:00:00.000Z"),
+                ticketPrice: 800,
+                totalSeats: 200,
+                availableSeats: 200
+            }
+        });
+
+        const response = await request(app)
+            .get("/api/events?search=Java&category=Technology&date=2027-08-15")
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(1);
+        expect(response.body.data[0].name).toBe("Java Technology Conference");
+    });
+
+
 });
