@@ -21,4 +21,15 @@ describe("Events Page", () => {
             screen.getByPlaceholderText("Search events by name...")
         ).toBeInTheDocument();
     });
+
+
+    test("displays the Upcoming Events section heading", () => {
+        render(<Events />);
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Upcoming Events",
+            })
+        ).toBeInTheDocument();
+    });
 });
