@@ -1,36 +1,50 @@
-import express from "express";
 import request from "supertest";
-import {
-  createLoginLimiter,
-  createRegisterLimiter,
-} from "../middlewares/rateLimit.middleware";
+import type { Application } from "express";
+import bcrypt from "bcryptjs";
+import { prisma } from "../config/database";
 
-describe("Authentication rate limiters", () => {
-  describe("loginLimiter", () => {
-    it("allows failed login requests within the configured limit and returns standard headers", async () => {
-      const app = express();
-      app.post("/login", createLoginLimiter({ max: 2 }), (_req, res) => {
-        res.status(401).json({ success: false, message: "Invalid credentials" });
-      });
+function loadFreshApp(): Application {
+  let freshApp: Application;
+  jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    freshApp = require("../app").default as Application;
+  });
+  return freshApp!;
+}
 
-      const first = await request(app).post("/login");
-      const second = await request(app).post("/login");
+describe("Authentication rate limiting", () => {
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
 
-      expect(first.status).toBe(401);
-      expect(second.status).toBe(401);
-      expect(first.headers["ratelimit-limit"]).toBe("2");
-      expect(first.headers["x-ratelimit-limit"]).toBeUndefined();
+  describe("POST /api/auth/login", () => {
+    it("allows up to 20 failed login attempts and returns standard rate-limit headers", async () => {
+      const app = loadFreshApp();
+      let lastResponse: request.Response | undefined;
+
+      for (let i = 0; i < 20; i += 1) {
+        lastResponse = await request(app)
+          .post("/api/auth/login")
+          .send({ email: "invalid-email", password: "" });
+        expect(lastResponse.status).not.toBe(429);
+      }
+
+      expect(lastResponse?.headers["ratelimit-limit"]).toBe("20");
+      expect(lastResponse?.headers["x-ratelimit-limit"]).toBeUndefined();
     });
 
-    it("returns HTTP 429 with the exact JSON envelope when failed login attempts exceed the limit", async () => {
-      const app = express();
-      app.post("/login", createLoginLimiter({ max: 2 }), (_req, res) => {
-        res.status(401).json({ success: false, message: "Invalid credentials" });
-      });
+    it("returns HTTP 429 with the exact JSON envelope on the 21st failed login attempt", async () => {
+      const app = loadFreshApp();
 
-      await request(app).post("/login");
-      await request(app).post("/login");
-      const blocked = await request(app).post("/login");
+      for (let i = 0; i < 20; i += 1) {
+        await request(app)
+          .post("/api/auth/login")
+          .send({ email: "invalid-email", password: "" });
+      }
+
+      const blocked = await request(app)
+        .post("/api/auth/login")
+        .send({ email: "invalid-email", password: "" });
 
       expect(blocked.status).toBe(429);
       expect(blocked.body).toEqual({
@@ -41,59 +55,57 @@ describe("Authentication rate limiters", () => {
       expect(blocked.headers["x-ratelimit-limit"]).toBeUndefined();
     });
 
-    it("does not count successful login attempts toward the failed-attempt limit", async () => {
-      const app = express();
-      app.use(express.json());
-      app.post("/login", createLoginLimiter({ max: 2 }), (req, res) => {
-        if (req.body.ok) {
-          return res.status(200).json({ success: true });
-        }
-        return res
-          .status(401)
-          .json({ success: false, message: "Invalid credentials" });
+    it("does not count successful login attempts toward the 20 failed-attempt limit", async () => {
+      const app = loadFreshApp();
+      const email = `ratelimit-${Date.now()}@test.com`;
+      const password = "StrongPassword123!";
+      const passwordHash = await bcrypt.hash(password, 12);
+
+      const user = await prisma.user.create({
+        data: { name: "Rate Limit User", email, passwordHash },
       });
 
-      const ok1 = await request(app).post("/login").send({ ok: true });
-      const ok2 = await request(app).post("/login").send({ ok: true });
-      const ok3 = await request(app).post("/login").send({ ok: true });
-      const fail1 = await request(app).post("/login").send({ ok: false });
-      const fail2 = await request(app).post("/login").send({ ok: false });
-      const blocked = await request(app).post("/login").send({ ok: false });
+      try {
+        for (let i = 0; i < 2; i += 1) {
+          const ok = await request(app)
+            .post("/api/auth/login")
+            .send({ email, password });
+          expect(ok.status).toBe(200);
+        }
 
-      expect(ok1.status).toBe(200);
-      expect(ok2.status).toBe(200);
-      expect(ok3.status).toBe(200);
-      expect(fail1.status).toBe(401);
-      expect(fail2.status).toBe(401);
-      expect(blocked.status).toBe(429);
+        const firstFail = await request(app)
+          .post("/api/auth/login")
+          .send({ email: "invalid-email", password: "" });
+
+        expect(firstFail.headers["ratelimit-remaining"]).toBe("19");
+      } finally {
+        await prisma.user.delete({ where: { id: user.id } });
+      }
     });
   });
 
-  describe("registerLimiter", () => {
-    it("allows registration requests within the configured limit and returns standard headers", async () => {
-      const app = express();
-      app.post("/register", createRegisterLimiter({ max: 2 }), (_req, res) => {
-        res.status(201).json({ success: true });
-      });
+  describe("POST /api/auth/register", () => {
+    it("allows up to 30 registration attempts and returns standard rate-limit headers", async () => {
+      const app = loadFreshApp();
+      let lastResponse: request.Response | undefined;
 
-      const first = await request(app).post("/register");
-      const second = await request(app).post("/register");
+      for (let i = 0; i < 30; i += 1) {
+        lastResponse = await request(app).post("/api/auth/register").send({});
+        expect(lastResponse.status).not.toBe(429);
+      }
 
-      expect(first.status).toBe(201);
-      expect(second.status).toBe(201);
-      expect(first.headers["ratelimit-limit"]).toBe("2");
-      expect(first.headers["x-ratelimit-limit"]).toBeUndefined();
+      expect(lastResponse?.headers["ratelimit-limit"]).toBe("30");
+      expect(lastResponse?.headers["x-ratelimit-limit"]).toBeUndefined();
     });
 
-    it("returns HTTP 429 with the exact JSON envelope when registration attempts exceed the limit", async () => {
-      const app = express();
-      app.post("/register", createRegisterLimiter({ max: 2 }), (_req, res) => {
-        res.status(201).json({ success: true });
-      });
+    it("returns HTTP 429 with the exact JSON envelope on the 31st registration attempt", async () => {
+      const app = loadFreshApp();
 
-      await request(app).post("/register");
-      await request(app).post("/register");
-      const blocked = await request(app).post("/register");
+      for (let i = 0; i < 30; i += 1) {
+        await request(app).post("/api/auth/register").send({});
+      }
+
+      const blocked = await request(app).post("/api/auth/register").send({});
 
       expect(blocked.status).toBe(429);
       expect(blocked.body).toEqual({
