@@ -22,14 +22,20 @@ export const createEvent: RequestHandler = async (req, res, next) => {
 
 
 
+
 export const getEvents: RequestHandler = async (req, res, next) => {
     try {
-        // Read optional search and category filters from the URL.
+        // Read optional filters from the URL.
         const search = req.query.search as string | undefined;
         const category = req.query.category as string | undefined;
+        const date = req.query.date as string | undefined;
 
-        // Retrieve events using the supplied filters.
-        const events = await eventService.getEvents(search, category);
+        // Retrieve events using all supplied filters.
+        const events = await eventService.getEvents(
+            search,
+            category,
+            date
+        );
 
         return res.status(200).json({
             success: true,

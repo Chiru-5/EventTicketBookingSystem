@@ -11,13 +11,25 @@ export const createEvent = async (data: Prisma.EventCreateInput) => {
 // Retrieve all events from the database.
 
 
+
 export const findAllEvents = async (
     search?: string,
-    category?: string
+    category?: string,
+    date?: string
 ) => {
+    // Calculate the beginning of the requested UTC calendar date.
+    const startDate = date
+        ? new Date(`${date}T00:00:00.000Z`)
+        : undefined;
+
+    // Calculate the beginning of the following UTC calendar date.
+    const endDate = startDate
+        ? new Date(startDate.getTime() + 24 * 60 * 60 * 1000)
+        : undefined;
+
     return prisma.event.findMany({
         where: {
-            // Filter by event name when a search term is provided.
+            // Filter by event name.
             ...(search && {
                 name: {
                     contains: search,
@@ -25,11 +37,19 @@ export const findAllEvents = async (
                 }
             }),
 
-            // Filter by category when a category is provided.
+            // Filter by category.
             ...(category && {
                 category: {
                     equals: category,
                     mode: "insensitive"
+                }
+            }),
+
+            // Filter events within the requested calendar date.
+            ...(startDate && endDate && {
+                dateTime: {
+                    gte: startDate,
+                    lt: endDate
                 }
             })
         },
