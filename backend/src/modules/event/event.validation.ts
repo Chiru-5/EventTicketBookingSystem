@@ -21,3 +21,30 @@ export const createEventSchema = z.object({
 
     totalSeats: z.number().int().positive("Total seats must be a positive integer")
 });
+
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+const isRealCalendarDate = (value: string): boolean => {
+    if (!ISO_DATE_REGEX.test(value)) {
+        return false;
+    }
+
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === value
+    );
+};
+
+// Validate optional query parameters for GET /api/events.
+export const getEventsQuerySchema = z.object({
+    search: z.string().optional(),
+    category: z.string().optional(),
+    date: z
+        .string()
+        .refine(
+            isRealCalendarDate,
+            "Date must be a valid YYYY-MM-DD calendar date"
+        )
+        .optional()
+});

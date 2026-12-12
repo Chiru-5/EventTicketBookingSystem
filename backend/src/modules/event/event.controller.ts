@@ -25,10 +25,12 @@ export const createEvent: RequestHandler = async (req, res, next) => {
 
 export const getEvents: RequestHandler = async (req, res, next) => {
     try {
-        // Read optional filters from the URL.
-        const search = req.query.search as string | undefined;
-        const category = req.query.category as string | undefined;
-        const date = req.query.date as string | undefined;
+        // Read validated optional filters prepared by validateQuery middleware.
+        const { search, category, date } = (res.locals.validatedQuery ?? {}) as {
+            search?: string;
+            category?: string;
+            date?: string;
+        };
 
         // Retrieve events using all supplied filters.
         const events = await eventService.getEvents(

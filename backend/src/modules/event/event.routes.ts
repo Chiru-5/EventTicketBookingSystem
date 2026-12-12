@@ -10,11 +10,11 @@ import {
     deleteEvent
 } from "./event.controller";
 
-import { createEventSchema } from "./event.validation";
+import { createEventSchema, getEventsQuerySchema } from "./event.validation";
 
 import authenticate from "../../middlewares/auth.middleware";
 import authorize from "../../middlewares/authorize.middleware";
-import validate from "../../middlewares/validate.middleware";
+import validate, { validateQuery } from "../../middlewares/validate.middleware";
 
 const router = Router();
 
@@ -22,6 +22,7 @@ const router = Router();
 router.get(
     "/",
     authenticate,
+    validateQuery(getEventsQuerySchema),
     getEvents
 );
 
