@@ -3,6 +3,8 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
+import MyBookings from "./pages/MyBookings";
+import BookingDetails from "./pages/BookingDetails";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -18,6 +20,8 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/my-bookings/:id" element={<BookingDetails />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
