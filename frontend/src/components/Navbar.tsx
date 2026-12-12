@@ -1,46 +1,79 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Navbar() {
-    return (
-        <nav className="bg-white px-8 py-4 shadow-sm">
-            <div className="mx-auto flex max-w-7xl items-center justify-between">
-                {/* Application logo */}
-                <h1 className="text-2xl font-bold text-[#172B4D]">
-                    Evently
-                </h1>
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
 
-                {/* Main navigation links */}
-                <div className="flex items-center gap-8">
-                    <Link
-                        to="/events"
-                        className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
-                    >
-                        Explore
-                    </Link>
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
-                    <Link
-                        to="/my-bookings"
-                        className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
-                    >
-                        My Bookings
-                    </Link>
+  return (
+    <nav className="bg-white px-4 py-4 shadow-sm sm:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+        <Link to="/events" className="text-2xl font-bold text-[#172B4D]">
+          Evently
+        </Link>
 
-                    <Link
-                        to="/login"
-                        className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
-                    >
-                        Login
-                    </Link>
-                    <Link
-                        to="/register"
-                        className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
-                    >
-                        Register
-                    </Link>
-                </div>
+        <div className="flex flex-wrap items-center gap-4 sm:gap-8">
+          <Link
+            to="/events"
+            className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
+          >
+            Explore
+          </Link>
+
+          <Link
+            to="/my-bookings"
+            className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
+          >
+            My Bookings
+          </Link>
+
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
+            >
+              Admin
+            </Link>
+          )}
+
+          {isAuthenticated && user ? (
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-medium text-[#172B4D]">
+                {user.name}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-[#64748B] transition hover:border-red-200 hover:text-red-600"
+              >
+                Logout
+              </button>
             </div>
-        </nav>
-    );
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="font-medium text-[#64748B] transition hover:text-[#4263EB]"
+              >
+                Register
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
 }
 
 export default Navbar;

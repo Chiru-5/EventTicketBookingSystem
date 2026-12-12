@@ -1,55 +1,64 @@
-
 import { useState } from "react";
-import { login } from "../services/auth.service";
+import type { FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { getApiErrorMessage } from "../services/api";
+
+interface LoginLocationState {
+  from?: { pathname?: string };
+  message?: string;
+}
 
 function Login() {
-  // Store the values entered by the user.
+  const { loginUser } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = location.state as LoginLocationState | null;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  // Track whether the login request is running.
   const [isLoading, setIsLoading] = useState(false);
-
-  // Display errors returned by the backend.
   const [error, setError] = useState("");
 
-  // Handle form submission.
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const redirectTo = locationState?.from?.pathname || "/events";
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     setError("");
     setIsLoading(true);
 
     try {
-      // Send credentials to our backend.
-      await login({ email, password });
-
-      // We'll handle JWT storage and navigation next.
-    } catch {
-      // Display a user-friendly error message.
+      await loginUser({ email: email.trim(), password });
+      navigate(redirectTo, { replace: true });
+    } catch (err: unknown) {
       setError(
-        "Invalid email or password. Please try again."
+        getApiErrorMessage(
+          err,
+          "Invalid email or password. Please try again."
+        )
       );
     } finally {
-      // Re-enable the button after the request finishes.
       setIsLoading(false);
     }
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F5F6F8] px-4 py-10">
+    <main className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-[#F5F6F8] px-4 py-10">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-[#172B4D]">
-            Welcome back
-          </h1>
-
-          <p className="mt-2 text-[#64748B]">
-            Login to your Evently account
-          </p>
+          <h1 className="text-3xl font-bold text-[#172B4D]">Welcome back</h1>
+          <p className="mt-2 text-[#64748B]">Login to your Evently account</p>
         </div>
+
+        {locationState?.message && (
+          <p
+            className="mb-5 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700"
+            role="status"
+          >
+            {locationState.message}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-5">
@@ -104,6 +113,16 @@ function Login() {
             {isLoading ? "Logging in..." : "Login"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-[#64748B]">
+          Don&apos;t have an account?{" "}
+          <Link
+            to="/register"
+            className="font-medium text-[#4263EB] hover:underline"
+          >
+            Register
+          </Link>
+        </p>
       </div>
     </main>
   );
