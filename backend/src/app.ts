@@ -8,16 +8,17 @@ import bookingRoutes from "./modules/booking/booking.routes";
 
 const app: Application = express();
 
-const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const getAllowedOrigins = (): string[] =>
+  (process.env.CORS_ORIGIN ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
 app.use(express.json());
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || getAllowedOrigins().includes(origin)) {
         return callback(null, true);
       }
 
