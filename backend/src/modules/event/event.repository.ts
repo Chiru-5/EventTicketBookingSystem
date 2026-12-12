@@ -69,3 +69,17 @@ export const findEventById = async (id: string) => {
         }
     });
 };
+
+
+// Update an existing event in the database.
+export const updateEvent = async (
+    id: string,
+    data: Prisma.EventUpdateInput
+) => {
+    return prisma.event.update({
+        where: {
+            id
+        },
+        data
+    });
+};

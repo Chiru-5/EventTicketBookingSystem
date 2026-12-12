@@ -12,6 +12,18 @@ type CreateEventData = {
     totalSeats: number;
 };
 
+
+// Data required to update an event.
+type UpdateEventData = {
+    eventCode: string;
+    name: string;
+    venue: string;
+    category: string;
+    dateTime: string;
+    ticketPrice: number;
+    totalSeats: number;
+};
+
 // Apply business rules before saving an event.
 export const createEvent = async (data: CreateEventData) => {
 
@@ -49,3 +61,41 @@ export const getEventById = async (id: string) => {
     return eventRepository.findEventById(id);
 };
 
+// Apply business rules before updating an event.
+export const updateEvent = async (
+    id: string,
+    data: UpdateEventData
+) => {
+    // Find the existing event.
+    const existingEvent = await eventRepository.findEventById(id);
+
+    // Return null if the event does not exist.
+    if (!existingEvent) {
+        return null;
+    }
+
+    // Calculate how many seats have already been booked.
+    const bookedSeats =
+        existingEvent.totalSeats - existingEvent.availableSeats;
+
+    // Calculate remaining seats using the new total capacity.
+    const availableSeats = data.totalSeats - bookedSeats;
+
+    // Prevent reducing event capacity below booked seats.
+    if (data.totalSeats < bookedSeats) {
+        throw new Error(
+            "Total seats cannot be less than already booked seats"
+        );
+    }
+
+    return eventRepository.updateEvent(id, {
+        eventCode: data.eventCode,
+        name: data.name,
+        venue: data.venue,
+        category: data.category,
+        dateTime: new Date(data.dateTime),
+        ticketPrice: data.ticketPrice,
+        totalSeats: data.totalSeats,
+        availableSeats
+    });
+};

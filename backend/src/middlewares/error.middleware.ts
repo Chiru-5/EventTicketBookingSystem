@@ -30,6 +30,19 @@ const errorHandler: ErrorRequestHandler = (
         });
     }
 
+
+    // Handle attempts to reduce event capacity below booked seats.
+    if (
+        error instanceof Error &&
+        error.message ===
+        "Total seats cannot be less than already booked seats"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Total seats cannot be less than already booked seats"
+        });
+    }
+
     // Handle incorrect login credentials.
     if (
         error instanceof Error &&

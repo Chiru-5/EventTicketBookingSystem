@@ -81,3 +81,38 @@ export const getEventById: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+
+// Handle requests to update an existing event.
+export const updateEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const id = req.params.id;
+
+        // Ensure the ID is a single string.
+        if (typeof id !== "string") {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        // Pass the event ID and validated data to the service.
+        const event = await eventService.updateEvent(id, req.body);
+
+        // Return 404 if the event does not exist.
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event updated successfully",
+            data: event
+        });
+    } catch (error) {
+        next(error);
+    }
+};

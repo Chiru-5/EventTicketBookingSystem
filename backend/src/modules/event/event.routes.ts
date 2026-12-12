@@ -5,7 +5,8 @@ import { Role } from "@prisma/client";
 import {
     createEvent,
     getEvents,
-    getEventById
+    getEventById,
+    updateEvent
 } from "./event.controller";
 
 import { createEventSchema } from "./event.validation";
@@ -37,6 +38,16 @@ router.post(
     authorize(Role.ADMIN),
     validate(createEventSchema),
     createEvent
+);
+
+
+// Only authenticated ADMIN users can update events.
+router.put(
+    "/:id",
+    authenticate,
+    authorize(Role.ADMIN),
+    validate(createEventSchema),
+    updateEvent
 );
 
 export default router;
