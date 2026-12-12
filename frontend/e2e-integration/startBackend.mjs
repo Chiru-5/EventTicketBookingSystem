@@ -33,6 +33,7 @@ const child = spawn(process.execPath, [tsxCli, serverEntry], {
   env: {
     ...process.env,
     PORT: process.env.PORT || "5001",
+    CORS_ORIGIN: process.env.CORS_ORIGIN || "http://127.0.0.1:4174",
     NODE_ENV: "test",
   },
 });
