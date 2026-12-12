@@ -46,3 +46,38 @@ export const getEvents: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+
+export const getEventById: RequestHandler = async (req, res, next) => {
+    try {
+        const id = req.params.id;
+
+        // Ensure the ID is a single string.
+        if (typeof id !== "string") {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        const event = await eventService.getEventById(id);
+
+        // Return 404 if the event does not exist.
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event retrieved successfully",
+            data: event
+        });
+    } catch (error) {
+        next(error);
+    }
+};

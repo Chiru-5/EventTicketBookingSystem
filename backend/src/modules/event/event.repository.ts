@@ -58,3 +58,14 @@ export const findAllEvents = async (
         }
     });
 };
+
+
+
+// Find one event using its unique database ID.
+export const findEventById = async (id: string) => {
+    return prisma.event.findUnique({
+        where: {
+            id
+        }
+    });
+};

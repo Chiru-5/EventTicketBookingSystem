@@ -2,7 +2,12 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
 
-import { createEvent, getEvents } from "./event.controller";
+import {
+    createEvent,
+    getEvents,
+    getEventById
+} from "./event.controller";
+
 import { createEventSchema } from "./event.validation";
 
 import authenticate from "../../middlewares/auth.middleware";
@@ -11,6 +16,20 @@ import validate from "../../middlewares/validate.middleware";
 
 const router = Router();
 
+// Both USER and ADMIN can retrieve all events.
+router.get(
+    "/",
+    authenticate,
+    getEvents
+);
+
+// Both USER and ADMIN can retrieve a single event by ID.
+router.get(
+    "/:id",
+    authenticate,
+    getEventById
+);
+
 // Only authenticated ADMIN users can create events.
 router.post(
     "/",
@@ -18,13 +37,6 @@ router.post(
     authorize(Role.ADMIN),
     validate(createEventSchema),
     createEvent
-);
-
-// Both USER and ADMIN can retrieve events.
-router.get(
-    "/",
-    authenticate,
-    getEvents
 );
 
 export default router;

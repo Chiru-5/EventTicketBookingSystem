@@ -41,3 +41,11 @@ export const getEvents = async (
 ) => {
     return eventRepository.findAllEvents(search, category, date);
 };
+
+
+
+// Retrieve one event by its ID.
+export const getEventById = async (id: string) => {
+    return eventRepository.findEventById(id);
+};
+
