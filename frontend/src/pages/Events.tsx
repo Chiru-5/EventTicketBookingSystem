@@ -4,6 +4,7 @@ import { useState } from "react";
 function Events() {
 
     const [searchTerm, setSearchTerm] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
 
     const events = [
         {
@@ -29,9 +30,17 @@ function Events() {
         },
     ];
 
-    const filteredEvents = events.filter((event) =>
-        event.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredEvents = events.filter((event) => {
+        const matchesSearch = event.name
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase());
+
+        const matchesCategory =
+            selectedCategory === "All" ||
+            event.category === selectedCategory;
+
+        return matchesSearch && matchesCategory;
+    });
     return (
         <main className="min-h-screen bg-[#F5F6F8] px-8 py-10">
             <div className="mx-auto max-w-7xl">
@@ -52,6 +61,27 @@ function Events() {
                         value={searchTerm}
                         onChange={(event) => setSearchTerm(event.target.value)}
                     />
+                </div>
+
+                <div className="mt-4 max-w-xl">
+                    <label
+                        htmlFor="category-filter"
+                        className="mb-2 block text-sm font-medium text-[#172B4D]"
+                    >
+                        Filter by category
+                    </label>
+
+                    <select
+                        id="category-filter"
+                        value={selectedCategory}
+                        onChange={(event) => setSelectedCategory(event.target.value)}
+                        className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-[#172B4D] outline-none focus:border-[#4263EB] focus:ring-2 focus:ring-[#4263EB]/20"
+                    >
+                        <option value="All">All Categories</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Music">Music</option>
+                        <option value="Business">Business</option>
+                    </select>
                 </div>
                 {/* Upcoming Events section */}
                 <section className="mt-12">
