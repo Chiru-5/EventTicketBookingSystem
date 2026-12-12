@@ -1101,6 +1101,44 @@ describe("Get Events", () => {
         expect(response.body.data).toHaveLength(1);
         expect(response.body.data[0].name).toBe("Java Technology Conference");
     });
+
+    describe("query parameter validation", () => {
+        it("should reject an invalid date query parameter with 400", async () => {
+            const response = await request(app)
+                .get("/api/events?date=not-a-date")
+                .set("Authorization", `Bearer ${generateUserToken()}`);
+
+            expect(response.status).toBe(400);
+            expect(response.body).toEqual({
+                success: false,
+                message: "Validation failed"
+            });
+        });
+
+        it("should reject an impossible calendar date query parameter with 400", async () => {
+            const response = await request(app)
+                .get("/api/events?date=2026-02-30")
+                .set("Authorization", `Bearer ${generateUserToken()}`);
+
+            expect(response.status).toBe(400);
+            expect(response.body).toEqual({
+                success: false,
+                message: "Validation failed"
+            });
+        });
+
+        it("should reject a repeated search query parameter with 400", async () => {
+            const response = await request(app)
+                .get("/api/events?search=a&search=b")
+                .set("Authorization", `Bearer ${generateUserToken()}`);
+
+            expect(response.status).toBe(400);
+            expect(response.body).toEqual({
+                success: false,
+                message: "Validation failed"
+            });
+        });
+    });
 });
 
 
