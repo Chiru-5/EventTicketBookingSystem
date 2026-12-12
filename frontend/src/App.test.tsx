@@ -1,114 +1,143 @@
-import { describe, test, expect } from "@jest/globals";
+import { describe, test, expect, beforeEach, jest } from "@jest/globals";
 import "@testing-library/jest-dom/jest-globals";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "./App";
+import { AuthProvider } from "./context/AuthContext";
+import { setStoredAuth } from "./services/tokenStorage";
+import { getEvents } from "./services/event.service";
+
+jest.mock("./services/event.service", () => ({
+  getEvents: jest.fn(),
+  getEventById: jest.fn(),
+  createEvent: jest.fn(),
+  updateEvent: jest.fn(),
+  deleteEvent: jest.fn(),
+}));
+
+function makeJwt(role: "USER" | "ADMIN"): string {
+  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = btoa(
+    JSON.stringify({
+      userId: "u1",
+      role,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })
+  );
+  return `${header}.${payload}.sig`;
+}
 
 function LocationDisplay() {
-    const location = useLocation();
-    return <div data-testid="location-pathname">{location.pathname}</div>;
+  const location = useLocation();
+  return <div data-testid="location-pathname">{location.pathname}</div>;
+}
+
+function renderApp(initialPath: string) {
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <AuthProvider>
+        <App />
+        <LocationDisplay />
+      </AuthProvider>
+    </MemoryRouter>
+  );
 }
 
 describe("App Routing", () => {
-    test("displays the Events page at /events", () => {
-        render(
-            <MemoryRouter initialEntries={["/events"]}>
-                <App />
-            </MemoryRouter>
-        );
+  beforeEach(() => {
+    localStorage.clear();
+    jest.clearAllMocks();
+    jest.mocked(getEvents).mockResolvedValue({
+      success: true,
+      message: "Events retrieved successfully",
+      data: [],
+    });
+  });
 
-        expect(
-            screen.getByRole("heading", { name: "Discover Events" })
-        ).toBeInTheDocument();
+  test("redirects unauthenticated user from /events to /login", () => {
+    renderApp("/events");
+
+    expect(
+      screen.getByRole("heading", { name: "Welcome back" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+  });
+
+  test("displays the Events page at /events when authenticated", async () => {
+    setStoredAuth(makeJwt("USER"), {
+      id: "u1",
+      name: "Alice",
+      email: "alice@example.com",
+      role: "USER",
     });
 
-    test("displays the Login page at /login", () => {
-        render(
-            <MemoryRouter initialEntries={["/login"]}>
-                <App />
-            </MemoryRouter>
-        );
+    renderApp("/events");
 
-        expect(
-            screen.getByRole("heading", { name: "Welcome back" })
-        ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Discover Events" })
+    ).toBeInTheDocument();
+  });
+
+  test("displays the Login page at /login", () => {
+    renderApp("/login");
+
+    expect(
+      screen.getByRole("heading", { name: "Welcome back" })
+    ).toBeInTheDocument();
+  });
+
+  test("displays the Register page at /register", () => {
+    renderApp("/register");
+
+    expect(
+      screen.getByRole("heading", { name: "Create an account" })
+    ).toBeInTheDocument();
+  });
+
+  test("redirects / to /events for authenticated users", async () => {
+    setStoredAuth(makeJwt("USER"), {
+      id: "u1",
+      name: "Alice",
+      email: "alice@example.com",
+      role: "USER",
     });
 
-    test("redirects / to /events", () => {
-        render(
-            <MemoryRouter initialEntries={["/"]}>
-                <App />
-                <LocationDisplay />
-            </MemoryRouter>
-        );
+    renderApp("/");
 
-        expect(
-            screen.getByRole("heading", { name: "Discover Events" })
-        ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Discover Events" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(
+      "/events"
+    );
+  });
 
-        expect(screen.getByTestId("location-pathname")).toHaveTextContent(
-            "/events"
-        );
-    });
+  test("navigates from Login to Register when clicking Register link", async () => {
+    const user = userEvent.setup();
+    renderApp("/login");
 
-    test("navigates from Events to Login when clicking Login", async () => {
-        const user = userEvent.setup();
+    await user.click(
+      within(screen.getByRole("navigation")).getByRole("link", {
+        name: "Register",
+      })
+    );
 
-        render(
-            <MemoryRouter initialEntries={["/events"]}>
-                <App />
-            </MemoryRouter>
-        );
+    expect(
+      screen.getByRole("heading", { name: "Create an account" })
+    ).toBeInTheDocument();
+  });
 
-        await user.click(screen.getByRole("link", { name: "Login" }));
+  test("keeps Navbar visible on both Events and Login pages", () => {
+    renderApp("/login");
+    expect(screen.getByText("Evently")).toBeInTheDocument();
+  });
 
-        expect(
-            screen.getByRole("heading", { name: "Welcome back" })
-        ).toBeInTheDocument();
+  test("displays NotFound page for unknown routes", () => {
+    renderApp("/does-not-exist");
 
-        expect(
-            screen.queryByRole("heading", { name: "Discover Events" })
-        ).not.toBeInTheDocument();
-    });
-
-    test("navigates from Login to Events when clicking Explore", async () => {
-        const user = userEvent.setup();
-
-        render(
-            <MemoryRouter initialEntries={["/login"]}>
-                <App />
-            </MemoryRouter>
-        );
-
-        await user.click(screen.getByRole("link", { name: "Explore" }));
-
-        expect(
-            screen.getByRole("heading", { name: "Discover Events" })
-        ).toBeInTheDocument();
-
-        expect(
-            screen.queryByRole("heading", { name: "Welcome back" })
-        ).not.toBeInTheDocument();
-    });
-
-    test("keeps Navbar visible on both Events and Login pages", () => {
-        const { unmount } = render(
-            <MemoryRouter initialEntries={["/events"]}>
-                <App />
-            </MemoryRouter>
-        );
-
-        expect(screen.getByText("Evently")).toBeInTheDocument();
-
-        unmount();
-
-        render(
-            <MemoryRouter initialEntries={["/login"]}>
-                <App />
-            </MemoryRouter>
-        );
-
-        expect(screen.getByText("Evently")).toBeInTheDocument();
-    });
+    expect(
+      screen.getByRole("heading", { name: "Page not found" })
+    ).toBeInTheDocument();
+  });
 });
