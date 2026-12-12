@@ -1,10 +1,12 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
 import BookingDetails from "./pages/BookingDetails";
+import AdminDashboard from "./pages/AdminDashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -22,6 +24,9 @@ function App() {
           <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="/my-bookings/:id" element={<BookingDetails />} />
+        </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminDashboard />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
