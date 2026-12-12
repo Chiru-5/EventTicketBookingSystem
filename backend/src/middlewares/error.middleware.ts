@@ -48,7 +48,31 @@ const ERROR_RESPONSE_MAP: Record<
   },
 };
 
+const isMalformedJsonError = (error: unknown): boolean => {
+  if (!(error instanceof SyntaxError)) {
+    return false;
+  }
+
+  const parserError = error as SyntaxError & {
+    status?: number;
+    statusCode?: number;
+    type?: string;
+  };
+
+  return (
+    parserError.type === "entity.parse.failed" &&
+    (parserError.status === 400 || parserError.statusCode === 400)
+  );
+};
+
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+  if (isMalformedJsonError(error)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON payload",
+    });
+  }
+
   if (error instanceof AppError) {
     const mapped = ERROR_RESPONSE_MAP[error.code];
 
