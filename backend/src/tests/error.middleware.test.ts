@@ -1,4 +1,5 @@
-import { Request, Response, NextFunction } from "express";
+import express, { Request, Response, NextFunction } from "express";
+import request from "supertest";
 import { Prisma } from "@prisma/client";
 import errorHandler from "../middlewares/error.middleware";
 import { AppError, AppErrorCode } from "../errors/AppError";
@@ -176,6 +177,26 @@ describe("AppError and errorHandler middleware", () => {
     expect(res.json).toHaveBeenCalledWith({
       success: false,
       message: "Internal server error",
+    });
+  });
+
+  it("maps malformed JSON payloads from express.json() to HTTP 400", async () => {
+    const app = express();
+    app.use(express.json());
+    app.post("/test-json", (req, res) => {
+      res.status(200).json({ success: true, data: req.body });
+    });
+    app.use(errorHandler);
+
+    const response = await request(app)
+      .post("/test-json")
+      .set("Content-Type", "application/json")
+      .send('{"name":');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Invalid JSON payload",
     });
   });
 });
