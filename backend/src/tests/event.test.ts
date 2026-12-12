@@ -1577,3 +1577,183 @@ describe("Update Event", () => {
         expect(response.status).toBe(400);
     });
 });
+
+
+
+describe("Delete Event", () => {
+
+    it("should allow an admin to delete an event", async () => {
+        // Arrange: Create an event in the database.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "DELETE-EVENT-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Send a DELETE request as an admin.
+        const response = await request(app)
+            .delete(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`);
+
+        // Assert: The API should confirm successful deletion.
+        expect(response.status).toBe(200);
+
+        // Verify that the event no longer exists in the database.
+        const deletedEvent = await prisma.event.findUnique({
+            where: {
+                id: event.id
+            }
+        });
+
+        expect(deletedEvent).toBeNull();
+    });
+
+    it("should prevent a normal user from deleting an event", async () => {
+        // Arrange: Create an event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "DELETE-EVENT-USER-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Attempt to delete the event as a normal user.
+        const response = await request(app)
+            .delete(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateUserToken()}`);
+
+        // Assert: Access should be forbidden.
+        expect(response.status).toBe(403);
+
+        // Verify that the event still exists.
+        const existingEvent = await prisma.event.findUnique({
+            where: {
+                id: event.id
+            }
+        });
+
+        expect(existingEvent).not.toBeNull();
+    });
+
+    it("should reject deleting an event without an authentication token", async () => {
+        // Arrange: Create an event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "DELETE-EVENT-NO-AUTH-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 100
+            }
+        });
+
+        // Act: Attempt to delete without providing a token.
+        const response = await request(app)
+            .delete(`/api/events/${event.id}`);
+
+        // Assert: Authentication should be required.
+        expect(response.status).toBe(401);
+
+        // Verify that the event still exists.
+        const existingEvent = await prisma.event.findUnique({
+            where: {
+                id: event.id
+            }
+        });
+
+        expect(existingEvent).not.toBeNull();
+    });
+
+    it("should return 404 when deleting a nonexistent event", async () => {
+        // Use an ID that does not exist in the database.
+        const nonexistentId = "00000000-0000-4000-8000-000000000000";
+
+        // Attempt to delete the nonexistent event as an admin.
+        const response = await request(app)
+            .delete(`/api/events/${nonexistentId}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`);
+
+        // The API should return Not Found.
+        expect(response.status).toBe(404);
+
+        expect(response.body.message).toBe("Event not found");
+    });
+
+    it("should prevent deleting an event that has bookings", async () => {
+        // Arrange: Create a user.
+        const user = await prisma.user.create({
+            data: {
+                name: "Test User",
+                email: `delete-booking-${Date.now()}@example.com`,
+                passwordHash: "test-password-hash"
+            }
+        });
+
+        // Create an event.
+        const event = await prisma.event.create({
+            data: {
+                eventCode: "DELETE-EVENT-WITH-BOOKING-001",
+                name: "Technology Conference",
+                venue: "Delhi",
+                category: "Technology",
+                dateTime: new Date("2027-08-15T10:00:00.000Z"),
+                ticketPrice: 500,
+                totalSeats: 100,
+                availableSeats: 90
+            }
+        });
+
+        // Create a booking associated with the user and event.
+        const booking = await prisma.booking.create({
+            data: {
+                userId: user.id,
+                eventId: event.id,
+                tickets: 10,
+                totalPrice: 5000
+            }
+        });
+
+        // Act: Attempt to delete the event as an admin.
+        const response = await request(app)
+            .delete(`/api/events/${event.id}`)
+            .set("Authorization", `Bearer ${generateAdminToken()}`);
+
+        // Assert: Deletion should be rejected.
+        expect(response.status).toBe(409);
+
+        // Verify that the event still exists.
+        const existingEvent = await prisma.event.findUnique({
+            where: {
+                id: event.id
+            }
+        });
+
+        expect(existingEvent).not.toBeNull();
+
+        // Verify that the booking still exists.
+        const existingBooking = await prisma.booking.findUnique({
+            where: {
+                id: booking.id
+            }
+        });
+
+        expect(existingBooking).not.toBeNull();
+    });
+
+});
