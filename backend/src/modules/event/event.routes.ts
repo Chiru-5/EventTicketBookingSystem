@@ -6,7 +6,8 @@ import {
     createEvent,
     getEvents,
     getEventById,
-    updateEvent
+    updateEvent,
+    deleteEvent
 } from "./event.controller";
 
 import { createEventSchema } from "./event.validation";
@@ -48,6 +49,13 @@ router.put(
     authorize(Role.ADMIN),
     validate(createEventSchema),
     updateEvent
+);
+
+router.delete(
+    "/:id",
+    authenticate,
+    authorize(Role.ADMIN),
+    deleteEvent
 );
 
 export default router;

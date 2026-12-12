@@ -99,3 +99,17 @@ export const updateEvent = async (
         availableSeats
     });
 };
+
+// Apply business rules before deleting an event.
+export const deleteEvent = async (id: string) => {
+    // Check whether the event exists.
+    const existingEvent = await eventRepository.findEventById(id);
+
+    // Return null if the event does not exist.
+    if (!existingEvent) {
+        return null;
+    }
+
+    // Delete the existing event.
+    return eventRepository.deleteEvent(id);
+};

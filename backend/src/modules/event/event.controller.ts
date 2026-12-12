@@ -116,3 +116,33 @@ export const updateEvent: RequestHandler = async (req, res, next) => {
         next(error);
     }
 };
+
+// Handle requests to delete an existing event.
+export const deleteEvent: RequestHandler = async (req, res, next) => {
+    try {
+        const id = req.params.id;
+
+        if (typeof id !== "string") {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        const event = await eventService.deleteEvent(id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event deleted successfully"
+        });
+    } catch (error) {
+        next(error);
+    }
+};

@@ -19,17 +19,36 @@ const errorHandler: ErrorRequestHandler = (
         });
     }
 
-    // Handle duplicate event codes.
+    // Handle Prisma database errors.
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+
+        // Handle duplicate event codes.
+        if (error.code === "P2002") {
+            return res.status(409).json({
+                success: false,
+                message: "Event code already exists"
+            });
+        }
+
+        // Handle foreign-key constraint violations.
+        if (error.code === "P2003") {
+            return res.status(409).json({
+                success: false,
+                message: "Cannot delete event because bookings exist"
+            });
+        }
+    }
+
+    // Handle PostgreSQL RESTRICT constraint violations.
     if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        error instanceof Prisma.PrismaClientUnknownRequestError &&
+        error.message.includes("23001")
     ) {
         return res.status(409).json({
             success: false,
-            message: "Event code already exists"
+            message: "Cannot delete event because bookings exist"
         });
     }
-
 
     // Handle attempts to reduce event capacity below booked seats.
     if (

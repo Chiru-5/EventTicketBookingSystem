@@ -83,3 +83,13 @@ export const updateEvent = async (
         data
     });
 };
+
+
+// Delete an event from the database using its ID.
+export const deleteEvent = async (id: string) => {
+    return prisma.event.delete({
+        where: {
+            id
+        }
+    });
+};
