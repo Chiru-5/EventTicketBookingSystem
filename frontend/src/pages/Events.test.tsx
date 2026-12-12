@@ -102,4 +102,54 @@ describe("Events Page", () => {
         expect(screen.getByText("Tech Conference 2026")).toBeInTheDocument();
         expect(screen.getByText("Startup Networking Event")).toBeInTheDocument();
     });
+
+
+    test("filters events by category", async () => {
+        const user = userEvent.setup();
+
+        render(<Events />);
+
+        const categoryFilter = screen.getByRole("combobox", {
+            name: "Filter by category",
+        });
+
+        await user.selectOptions(categoryFilter, "Music");
+
+        expect(screen.getByText("Music Festival")).toBeInTheDocument();
+
+        expect(
+            screen.queryByText("Tech Conference 2026")
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByText("Startup Networking Event")
+        ).not.toBeInTheDocument();
+    });
+
+    test("combines name search and category filtering", async () => {
+        const user = userEvent.setup();
+
+        render(<Events />);
+
+        const searchInput = screen.getByPlaceholderText(
+            "Search events by name..."
+        );
+
+        const categoryFilter = screen.getByRole("combobox", {
+            name: "Filter by category",
+        });
+
+        await user.type(searchInput, "Festival");
+        await user.selectOptions(categoryFilter, "Music");
+
+        expect(screen.getByText("Music Festival")).toBeInTheDocument();
+
+        expect(
+            screen.queryByText("Tech Conference 2026")
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByText("Startup Networking Event")
+        ).not.toBeInTheDocument();
+    });
 });
